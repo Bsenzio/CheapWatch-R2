@@ -217,90 +217,136 @@ docs/                 briefs, status, presentations</pre>
 
 <!-- BLOG -->
 <section class="tab" id="t-blog"><div class="page blog"><div class="wrap">
+<style>
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:18px 0}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.tile b{display:block;font-size:22px;color:var(--acc)}.tile span{color:var(--mut);font-size:12.5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+.chip{background:var(--panel);border:1px solid var(--line);color:var(--tx);font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;cursor:pointer}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cmp .box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.cmp .box small{color:var(--mut);text-transform:uppercase;letter-spacing:.6px;font-size:11px}
+.cmp .box.new{border-color:var(--acc2)}
+.why{margin-top:10px;background:#10151a;border-left:3px solid var(--acc2);padding:10px 14px;border-radius:6px}
+.bar{display:flex;height:34px;border-radius:8px;overflow:hidden;border:1px solid var(--line);margin:10px 0}
+.bar div{min-width:2px;cursor:pointer;transition:filter .15s}.bar div:hover,.bar div.hl{filter:brightness(1.35)}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--mut)}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.readout{min-height:24px;font-size:14px;margin:6px 0}
+details.it{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:0}
+details.it summary{cursor:pointer;padding:11px 14px;font-weight:600;list-style:none;display:flex;gap:10px;align-items:center}
+details.it summary::-webkit-details-marker{display:none}
+details.it summary::before{content:"\25B8";color:var(--mut)}details.it[open] summary::before{content:"\25BE"}
+details.it p{margin:0;padding:0 14px 12px}
+.pill{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:auto}
+.p-fix{background:#5a1f1f;color:#ffb4a8}.p-val{background:#3d3416;color:#f1d27a}.p-aud{background:#1c3350;color:#9cc7f5}
+body.he details.it summary .pill{margin-left:0;margin-right:auto}
+@media(max-width:600px){.cmp{grid-template-columns:1fr}}
+</style>
 
-<div class="lang-en">
-  <h1>How CheapWatch R2 evolved</h1>
-  <p class="lead">A short, plain-language account of what was asked, what we changed and where the design stands today (29 Nov 2026).</p>
+<h1 data-he="כך התפתח CheapWatch R2">How CheapWatch R2 evolved</h1>
+<p class="lead" data-he="תיאור קצר של מה שהתבקש, מה שינינו והיכן העיצוב עומד היום (29 בנובמבר 2026). אפשר ללחוץ על הרכיבים, על העמודות ועל הנקודות הפתוחות.">A short account of what was asked, what we changed and where the design stands today (29 Nov 2026). Click the parts, the bars and the open items.</p>
 
-  <h2>What was requested</h2>
-  <p>The <a href="docs/CheapWatchR2_Product_Requirements.pdf">product brief</a> asked for a compact, low-cost round wristwatch: tilt-compensated compass heading, data over Bluetooth Low Energy, remote commands to vibrate and wake the display, a wake button, a 24-hour runtime target and a body no larger than 38 mm. It named reference parts (an ESP32-S3 module, a 1.28&quot; 240&times;240 round TFT, QMI8658A and QMC5883P sensors, a protected LiPo cell, an ERM motor and a pogo-pin dock) and explicitly welcomed substitutions to cut size and cost.</p>
-
-  <h2>Our goal: cheaper and thinner</h2>
-  <p>We treated the reference parts as a starting point. The idea: drop the colour display module, use a smaller and cheaper wireless chip, and fit everything on one 38 mm round board, so the watch costs less and needs less space.</p>
-
-  <h2>What we changed</h2>
-  <table>
-    <tr><th>Asked for</th><th>What we built</th><th>Why</th></tr>
-    <tr><td>Round TFT display</td><td>64-LED matrix (32-LED variants too), driven by three 74HC595 shift registers and MOSFET row drivers</td><td>No display module or backlight; shows heading and alerts; the Simulator tab checks daylight readability</td></tr>
-    <tr><td>ESP32-S3 module</td><td>WCH CH592F Bluetooth LE 5 chip with a printed antenna on the PCB</td><td>A bare chip costs less than a module, and a printed antenna removes the antenna connector. Still a BLE peripheral</td></tr>
-    <tr><td>QMI8658A motion sensor</td><td>LSM6DS3TR-C</td><td>Same accelerometer/gyro function over I&sup2;C; available from the JLCPCB parts library</td></tr>
-    <tr><td>QMC5883P magnetometer</td><td>MMC5603NJ</td><td>Same compass function over I&sup2;C; available from the JLCPCB parts library</td></tr>
-    <tr><td>Protected LiPo</td><td>LIR2032 rechargeable coin cell in the enclosure model</td><td>Fits a thin round case. A protection circuit is not on the board (see open items)</td></tr>
-    <tr><td>Pogo-pin dock</td><td>USB-C in the main variant; coil-pad wireless charging and battery-only variants</td><td>One board serves 12 variants (32/64 LEDs &times; USB / wireless / battery &times; ERM / piezo)</td></tr>
-    <tr><td>ERM vibration motor</td><td>0720 ERM motor, with a piezo option</td><td>Small enough for the case; solder jumpers choose the haptic type</td></tr>
-    <tr><td>Board</td><td>4-layer, 38 mm round PCB, 0.1 mm tracks</td><td>Room for the antenna and all routing inside the 38 mm outline</td></tr>
-  </table>
-
-  <h2>Where it stands</h2>
-  <ul>
-    <li><b>Electronics (Iteration 4):</b> 201 parts, 0 design-rule violations, 0 unrouted nets, 0 active schematic warnings. Gerbers and the JLCPCB BOM/CPL are generated.</li>
-    <li><b>Mechanical:</b> a complete enclosure model (housing, battery cradle, faceplate film with LED windows, clear lens, cover, straps) with STEP files ready for 3D printing. The collision check found no overlaps between the checked parts. Two 2 mm service holes in the bottom of the housing give a pencil or probe access to the BOOT and RESET buttons for programming and debugging.</li>
-    <li><b>Cost (estimate, not a quote):</b> about $122 for five watches with a 2-layer board, $130 with 4 layers, so roughly $24&ndash;26 per watch. Parts are about $4.90 per watch; the biggest line is JLCPCB extended-part fees ($39.91 of the total).</li>
-  </ul>
-
-  <h2>Honest open items against the brief</h2>
-  <ul>
-    <li><b>Size:</b> the PCB is 38 mm, but the enclosure is 40.6 mm across, over the 38 mm body limit. The case wall and bezel need to shrink.</li>
-    <li><b>Thickness:</b> the enclosure is 9.6 mm tall. Our earlier concept (18 Nov) estimated about 6.9 mm with a thin LiPo, so the &ldquo;thinner&rdquo; goal is not met yet. The battery is the main driver.</li>
-    <li><b>Cost:</b> our own 18 Nov estimate for the comparable subtotal was $68.99; the current one is $96.38 because more parts are JLCPCB &ldquo;extended&rdquo; parts. We never priced the original reference parts, so &ldquo;cheaper&rdquo; is not proven either.</li>
-    <li><b>Battery protection:</b> not on the board. Use a protected cell or add the circuit back before ordering.</li>
-    <li><b>Variants:</b> the do-not-fit lists need an audit before ordering assembly.</li>
-    <li><b>Prototype validation:</b> 24-hour runtime, vibration effect on the compass and BLE range with the case closed are still to be measured.</li>
-    <li><b>Simulator:</b> it still uses the enclosure model from before the last faceplate change.</li>
-  </ul>
+<div class="tiles">
+  <div class="tile"><b>64</b><span data-he="נוריות LED (יש גם גרסאות של 32)">LEDs (32-LED variants too)</span></div>
+  <div class="tile"><b>38 mm</b><span data-he="PCB עגול, 4 שכבות">round PCB, 4 layers</span></div>
+  <div class="tile"><b>201 / DRC 0</b><span data-he="רכיבים, 0 הפרות כללים">parts, 0 rule violations</span></div>
+  <div class="tile"><b>9.6 mm</b><span data-he="גובה המארז כיום">enclosure height today</span></div>
+  <div class="tile"><b>~$24&ndash;26</b><span data-he="לשעון, הערכה ל-5 יחידות">per watch, 5-unit estimate</span></div>
 </div>
 
-<div class="lang-he" dir="rtl">
-  <h1>כך התפתח CheapWatch R2</h1>
-  <p class="lead">תיאור קצר וברור של מה שהתבקש, מה שינינו, והיכן העיצוב עומד היום (29 בנובמבר 2026).</p>
+<h2 data-he="מה התבקש">What was requested</h2>
+<p data-he="&lt;a href=&quot;docs/CheapWatchR2_Product_Requirements.pdf&quot;&gt;מסמך דרישות המוצר&lt;/a&gt; ביקש שעון יד עגול, קטן וזול: מצפן מפוצה הטיה, נתונים ב-Bluetooth LE, פקודות רטט והדלקת תצוגה מרחוק, כפתור הדלקה, יעד של 24 שעות פעולה וגוף של עד 38 מ&quot;מ. הוצעו רכיבי ייחוס, והחלפות התקבלו בברכה כדי לצמצם גודל ועלות.">The <a href="docs/CheapWatchR2_Product_Requirements.pdf">product brief</a> asked for a compact, low-cost round watch: tilt-compensated compass, data over Bluetooth LE, remote vibrate and wake commands, a wake button, a 24-hour runtime target and a body of at most 38 mm. It listed reference parts and welcomed substitutions to cut size and cost.</p>
 
-  <h2>מה התבקש</h2>
-  <p><a href="docs/CheapWatchR2_Product_Requirements.pdf">מסמך דרישות המוצר</a> ביקש שעון יד עגול, קטן וזול: מצפן מפוצה הטיה, שליחת נתונים ב-Bluetooth Low Energy, פקודות מרחוק לרטט ולהדלקת התצוגה, כפתור הדלקה, יעד של 24 שעות פעולה וגוף שאינו עולה על 38 מ&quot;מ. המסמך הציע רכיבי ייחוס (מודול ESP32-S3, תצוגת TFT עגולה בגודל 1.28 אינץ&#39; ברזולוציה 240&times;240, חיישני QMI8658A ו-QMC5883P, סוללת LiPo מוגנת, מנוע רטט ERM ותחנת עגינה עם פיני pogo) ובירך במפורש על החלפות לצמצום גודל ועלות.</p>
+<h2 data-he="המטרה שלנו: זול ודק יותר">Our goal: cheaper and thinner</h2>
+<p data-he="התייחסנו לרכיבי הייחוס כנקודת התחלה: לוותר על מודול התצוגה הצבעוני, להשתמש בשבב אלחוטי קטן וזול יותר ולהכניס הכול ללוח עגול אחד בקוטר 38 מ&quot;מ.">We treated the reference parts as a starting point: drop the colour display module, use a smaller and cheaper wireless chip, and fit everything on one 38 mm round board.</p>
 
-  <h2>המטרה שלנו: זול ודק יותר</h2>
-  <p>התייחסנו לרכיבי הייחוס כנקודת התחלה. הרעיון: לוותר על מודול התצוגה הצבעוני, להשתמש בשבב אלחוטי קטן וזול יותר, ולהכניס הכול ללוח עגול אחד בקוטר 38 מ&quot;מ, כך שהשעון יעלה פחות ויתפוס פחות מקום.</p>
+<h2 data-he="מה שינינו (לחצו על רכיב)">What we changed (click a part)</h2>
+<div class="chips" id="chg-chips"></div>
+<div class="cmp" id="chg-cmp"></div>
+<div class="why" id="chg-why"></div>
 
-  <h2>מה שינינו</h2>
-  <table>
-    <tr><th>מה התבקש</th><th>מה בנינו</th><th>למה</th></tr>
-    <tr><td>תצוגת TFT עגולה</td><td>מטריצת 64 נוריות LED (וגם גרסאות של 32), עם שלושה אוגרי הזזה 74HC595 ומנהלי שורות מסוג MOSFET</td><td>בלי מודול תצוגה ובלי תאורה אחורית; מציגה כיוון והתראות; לשונית הסימולטור בודקת קריאות באור יום</td></tr>
-    <tr><td>מודול ESP32-S3</td><td>שבב WCH CH592F עם Bluetooth LE 5 ואנטנה מודפסת על ה-PCB</td><td>שבב חשוף זול ממודול, ואנטנה מודפסת מבטלת את מחבר האנטנה. עדיין התקן BLE היקפי</td></tr>
-    <tr><td>חיישן תנועה QMI8658A</td><td>LSM6DS3TR-C</td><td>אותה פונקציה של מד תאוצה וג&#39;יירו ב-I&sup2;C; זמין בספריית הרכיבים של JLCPCB</td></tr>
-    <tr><td>מגנטומטר QMC5883P</td><td>MMC5603NJ</td><td>אותה פונקציית מצפן ב-I&sup2;C; זמין בספריית הרכיבים של JLCPCB</td></tr>
-    <tr><td>LiPo מוגנת</td><td>סוללת מטבע נטענת LIR2032 במודל המארז</td><td>מתאימה למארז עגול דק. מעגל הגנה אינו על הלוח (ראו נקודות פתוחות)</td></tr>
-    <tr><td>תחנת עגינה עם pogo</td><td>USB-C בגרסה הראשית; טעינה אלחוטית עם משטחי סליל וגרסת סוללה בלבד</td><td>לוח אחד משרת 12 גרסאות (32/64 נוריות &times; USB / אלחוטי / סוללה &times; ERM / פיאזו)</td></tr>
-    <tr><td>מנוע רטט ERM</td><td>מנוע ERM מסוג 0720, עם אפשרות לפיאזו</td><td>קטן מספיק למארז; גשרי הלחמה קובעים את סוג הרטט</td></tr>
-    <tr><td>הלוח</td><td>PCB עגול בקוטר 38 מ&quot;מ, 4 שכבות, מסלולים של 0.1 מ&quot;מ</td><td>מקום לאנטנה ולכל הניתוב בתוך קו המתאר של 38 מ&quot;מ</td></tr>
-  </table>
+<h2 data-he="לאן הולכים 9.6 מ&quot;מ (עברו עם העכבר)">Where the 9.6 mm goes (hover a segment)</h2>
+<div class="bar" id="thk-bar"></div>
+<div class="readout" id="thk-out"></div>
 
-  <h2>המצב כיום</h2>
-  <ul>
-    <li><b>אלקטרוניקה (איטרציה 4):</b> 201 רכיבים, 0 הפרות של כללי תכנון, 0 רשתות לא מנותבות, 0 אזהרות פעילות בסכמה. קובצי Gerber ו-BOM/CPL ל-JLCPCB נוצרו.</li>
-    <li><b>מכאניקה:</b> מודל מארז שלם (בסיס, תושבת סוללה, סרט חזית עם חלונות ל-LED, עדשה שקופה, כיסוי, רצועות) עם קובצי STEP מוכנים להדפסה תלת־ממדית. בדיקת ההתנגשויות לא מצאה חפיפות בין החלקים שנבדקו. שני חורי שירות בקוטר 2 מ&quot;מ בתחתית הבסיס מאפשרים לגעת בכפתורי BOOT ו-RESET עם עיפרון או בדיקה לצורך תכנות ואיתור תקלות.</li>
-    <li><b>עלות (הערכה, לא הצעת מחיר):</b> כ-122 דולר לחמישה שעונים עם לוח של 2 שכבות, 130 דולר עם 4 שכבות, כלומר כ-24 עד 26 דולר לשעון. הרכיבים עולים כ-4.90 דולר לשעון; הסעיף הגדול ביותר הוא עמלות רכיבים &quot;מורחבים&quot; של JLCPCB (39.91 דולר מהסכום).</li>
-  </ul>
+<h2 data-he="עלות ל-5 שעונים (הערכה, לא הצעת מחיר)">Cost of 5 watches (estimate, not a quote)</h2>
+<div class="chips"><button class="chip on" data-l="2" data-he="PCB של 2 שכבות">2-layer PCB</button><button class="chip" data-l="4" data-he="PCB של 4 שכבות">4-layer PCB</button></div>
+<div class="bar" id="cost-bar"></div>
+<div class="readout" id="cost-out"></div>
+<div class="leg" id="cost-leg"></div>
 
-  <h2>נקודות פתוחות מול הדרישות</h2>
-  <ul>
-    <li><b>גודל:</b> ה-PCB הוא 38 מ&quot;מ, אבל המארז רחב 40.6 מ&quot;מ, מעל מגבלת 38 מ&quot;מ לגוף. יש לצמצם את דופן המארז והמסגרת.</li>
-    <li><b>עובי:</b> המארז בגובה 9.6 מ&quot;מ. בתכנון הקודם שלנו (18 בנובמבר) הוערך כ-6.9 מ&quot;מ עם LiPo דקה, כך שיעד ה&quot;דק יותר&quot; עדיין לא הושג. הסוללה היא הגורם המרכזי.</li>
-    <li><b>עלות:</b> ההערכה שלנו מ-18 בנובמבר לסכום ביניים דומה הייתה 68.99 דולר; כיום 96.38 דולר כי יותר רכיבים הם רכיבים &quot;מורחבים&quot; של JLCPCB. מעולם לא תמחרנו את רכיבי הייחוס המקוריים, ולכן גם &quot;זול יותר&quot; עדיין לא הוכח.</li>
-    <li><b>הגנת סוללה:</b> אינה על הלוח. יש להשתמש בסוללה מוגנת או להחזיר את המעגל לפני הזמנה.</li>
-    <li><b>גרסאות:</b> רשימות הרכיבים שאינם מורכבים דורשות בדיקה לפני הזמנת הרכבה.</li>
-    <li><b>אימות על אב טיפוס:</b> 24 שעות פעולה, השפעת הרטט על המצפן וטווח BLE כשהמארז סגור עדיין צריכים למדוד.</li>
-    <li><b>סימולטור:</b> עדיין משתמש במודל המארז שלפני השינוי האחרון בלוח החזית.</li>
-  </ul>
-</div>
+<h2 data-he="נקודות פתוחות מול הדרישות (לחצו לפרטים)">Open items against the brief (click for details)</h2>
+<div class="chips" id="open-chips"></div>
+<div id="open-list"></div>
+
+<h2 data-he="מה כבר מוכן">What is already done</h2>
+<ul>
+  <li data-he="&lt;b&gt;אלקטרוניקה (איטרציה 4):&lt;/b&gt; 201 רכיבים, 0 הפרות כללי תכנון, 0 רשתות לא מנותבות, 0 אזהרות סכמה פעילות. קובצי Gerber ו-BOM/CPL ל-JLCPCB נוצרו."><b>Electronics (Iteration 4):</b> 201 parts, 0 design-rule violations, 0 unrouted nets, 0 active schematic warnings. Gerbers and the JLCPCB BOM/CPL are generated.</li>
+  <li data-he="&lt;b&gt;מכאניקה:&lt;/b&gt; מודל מארז שלם עם קובצי STEP ו-STL להדפסה תלת־ממדית, בדיקת התנגשויות ללא חפיפות, ושני חורי שירות בקוטר 2 מ&quot;מ בתחתית הבסיס לגישה לכפתורי BOOT ו-RESET עם עיפרון."><b>Mechanical:</b> a complete enclosure model with STEP and STL files for 3D printing, a collision check with no overlaps, and two 2 mm service holes in the housing floor so a pencil reaches the BOOT and RESET buttons.</li>
+  <li data-he="&lt;b&gt;סימולטור:&lt;/b&gt; מעודכן עם חלקי המארז העדכניים, כולל לוח החזית עם החלונות."><b>Simulator:</b> updated with the latest enclosure parts, including the faceplate with its LED windows.</li>
+</ul>
+
+<script>
+(function(){
+  var isHe=function(){return document.body.classList.contains('he')};
+  var T=function(o){return isHe()?o.he:o.en};
+  // ---- what we changed
+  var CH=[
+   {k:'Display',kh:'תצוגה',a:{en:'1.28" round TFT, 240×240, GC9A01',he:'תצוגת TFT עגולה 1.28", 240×240, GC9A01'},b:{en:'64-LED matrix (32-LED variants too) with three 74HC595 shift registers and MOSFET row drivers',he:'מטריצת 64 נוריות LED (וגם גרסאות של 32) עם שלושה אוגרי הזזה 74HC595 ומנהלי שורות MOSFET'},w:{en:'No display module or backlight, and it still shows heading and alerts. The Simulator tab checks daylight readability.',he:'בלי מודול תצוגה ובלי תאורה אחורית, ועדיין מציגה כיוון והתראות. לשונית הסימולטור בודקת קריאות באור יום.'}},
+   {k:'MCU & radio',kh:'מעבד ורדיו',a:{en:'ESP32-S3-MINI-1U-N8 module, FPC antenna',he:'מודול ESP32-S3-MINI-1U-N8, אנטנת FPC'},b:{en:'WCH CH592F Bluetooth LE 5 chip with a printed antenna on the PCB',he:'שבב WCH CH592F עם Bluetooth LE 5 ואנטנה מודפסת על ה-PCB'},w:{en:'A bare chip costs less than a module and the printed antenna removes the antenna connector. It is still a BLE peripheral.',he:'שבב חשוף זול ממודול, ואנטנה מודפסת מבטלת את מחבר האנטנה. עדיין התקן BLE היקפי.'}},
+   {k:'Motion',kh:'תנועה',a:{en:'QMI8658A accelerometer/gyro',he:'מד תאוצה וג׳יירו QMI8658A'},b:{en:'LSM6DS3TR-C',he:'LSM6DS3TR-C'},w:{en:'Same function over I²C, available from the JLCPCB parts library.',he:'אותה פונקציה ב-I²C, זמין בספריית הרכיבים של JLCPCB.'}},
+   {k:'Compass',kh:'מצפן',a:{en:'QMC5883P magnetometer',he:'מגנטומטר QMC5883P'},b:{en:'MMC5603NJ',he:'MMC5603NJ'},w:{en:'Same function over I²C, available from the JLCPCB parts library.',he:'אותה פונקציה ב-I²C, זמין בספריית הרכיבים של JLCPCB.'}},
+   {k:'Battery',kh:'סוללה',a:{en:'Protected single-cell LiPo',he:'סוללת LiPo מוגנת'},b:{en:'LIR2032 rechargeable coin cell (in the enclosure model)',he:'סוללת מטבע נטענת LIR2032 (במודל המארז)'},w:{en:'Fits a thin round case. A protection circuit is not on the board yet, see the open items.',he:'מתאימה למארז עגול דק. מעגל הגנה עדיין אינו על הלוח, ראו נקודות פתוחות.'}},
+   {k:'Charging',kh:'טעינה',a:{en:'Keyed pogo-pin dock, 5 V',he:'תחנת עגינה עם פיני pogo, 5 וולט'},b:{en:'USB-C (main variant), wireless-coil pads, or battery-only',he:'USB-C (גרסה ראשית), משטחי סליל אלחוטי, או סוללה בלבד'},w:{en:'One board serves 12 variants: 32/64 LEDs × USB / wireless / battery × ERM / piezo.',he:'לוח אחד משרת 12 גרסאות: 32/64 נוריות × USB / אלחוטי / סוללה × ERM / פיאזו.'}},
+   {k:'Haptics',kh:'רטט',a:{en:'ERM vibration motor',he:'מנוע רטט ERM'},b:{en:'0720 ERM motor, piezo as an option',he:'מנוע ERM מסוג 0720, פיאזו כאפשרות'},w:{en:'Small enough for the case; solder jumpers choose the haptic type.',he:'קטן מספיק למארז; גשרי הלחמה קובעים את סוג הרטט.'}},
+   {k:'Board',kh:'לוח',a:{en:'Not specified',he:'לא צוין'},b:{en:'4-layer, 38 mm round PCB with 0.1 mm tracks',he:'PCB עגול בקוטר 38 מ"מ, 4 שכבות, מסלולים של 0.1 מ"מ'},w:{en:'Room for the antenna and all routing inside the 38 mm outline.',he:'מקום לאנטנה ולכל הניתוב בתוך קו המתאר של 38 מ"מ.'}}];
+  var chSel=0;
+  function renderChg(){
+    var c=document.getElementById('chg-chips');c.innerHTML='';
+    CH.forEach(function(x,i){var b=document.createElement('button');b.className='chip'+(i===chSel?' on':'');b.textContent=isHe()?x.kh:x.k;b.onclick=function(){chSel=i;renderChg()};c.appendChild(b)});
+    var x=CH[chSel];
+    document.getElementById('chg-cmp').innerHTML='<div class="box"><small>'+(isHe()?'מה התבקש':'Asked for')+'</small><p>'+T(x.a)+'</p></div><div class="box new"><small>'+(isHe()?'מה בנינו':'What we built')+'</small><p>'+T(x.b)+'</p></div>';
+    document.getElementById('chg-why').innerHTML='<b>'+(isHe()?'למה: ':'Why: ')+'</b>'+T(x.w);
+  }
+  // ---- thickness
+  var TH=[{n:{en:'Housing floor',he:'רצפת הבסיס'},v:.8,c:'#5b6573'},{n:{en:'LIR2032 cell',he:'סוללת LIR2032'},v:3.2,c:'#aab0c0'},{n:{en:'Air gap',he:'מרווח אוויר'},v:.2,c:'#2a323c'},{n:{en:'Battery cradle',he:'תושבת סוללה'},v:1.7,c:'#e9e5cc'},{n:{en:'Air gap',he:'מרווח אוויר'},v:.1,c:'#2a323c'},{n:{en:'PCB',he:'PCB'},v:1.6,c:'#1f9d55'},{n:{en:'LEDs, light shield, faceplate, lens (remainder)',he:'נוריות, מגן אור, לוח חזית, עדשה (היתרה)'},v:2.0,c:'#d01818'}];
+  function renderThk(){
+    var bar=document.getElementById('thk-bar'),out=document.getElementById('thk-out');bar.innerHTML='';
+    out.textContent=isHe()?'סה"כ 9.6 מ"מ. הסוללה היא הפרוסה הגדולה ביותר.':'Total 9.6 mm. The battery is the biggest slice.';
+    TH.forEach(function(s){var d=document.createElement('div');d.style.cssText='flex:'+s.v+';background:'+s.c;d.onmouseenter=d.onclick=function(){out.innerHTML='<b>'+T(s.n)+':</b> '+s.v.toFixed(1)+' mm'};bar.appendChild(d)});
+  }
+  // ---- cost
+  var CO=[{n:{en:'Parts (LCSC)',he:'רכיבים (LCSC)'},v:24.63,c:'#4fd18b'},{n:{en:'ERM motors',he:'מנועי ERM'},v:3.28,c:'#9cc7f5'},{n:{en:'Setup + stencil',he:'הקמה + סטנסיל'},v:9.71,c:'#f1b84b'},{n:{en:'Extended-part fees',he:'עמלות רכיבים מורחבים'},v:39.91,c:'#ff5a3c'},{n:{en:'X-ray',he:'צילום רנטגן'},v:12.30,c:'#b48cff'},{n:{en:'SMT joints + hand solder',he:'הלחמות SMT והלחמת יד'},v:6.55,c:'#7fb8ff'},{n:{en:'Bare PCB (5)',he:'PCB חשוף (5)'},v:17.5,c:'#8a97a6',l4:25.5},{n:{en:'Cells (5)',he:'סוללות (5)'},v:8.10,c:'#e0e6ee'}];
+  var layers=2;
+  function renderCost(){
+    var bar=document.getElementById('cost-bar'),leg=document.getElementById('cost-leg'),out=document.getElementById('cost-out');bar.innerHTML='';leg.innerHTML='';
+    var tot=0;CO.forEach(function(s){tot+=(layers===4&&s.l4)?s.l4:s.v});
+    CO.forEach(function(s){var v=(layers===4&&s.l4)?s.l4:s.v;var d=document.createElement('div');d.style.cssText='flex:'+v+';background:'+s.c;d.onmouseenter=d.onclick=function(){out.innerHTML='<b>'+T(s.n)+':</b> $'+v.toFixed(2)+' ('+Math.round(v/tot*100)+'%)'};bar.appendChild(d);
+      var li=document.createElement('span');li.innerHTML='<i style="background:'+s.c+'"></i>'+T(s.n);leg.appendChild(li)});
+    out.innerHTML='<b>'+(isHe()?'סה"כ ':'Total ')+'$'+tot.toFixed(2)+'</b> &middot; '+(isHe()?'כ-$':'about $')+(tot/5).toFixed(2)+(isHe()?' לשעון':' per watch');
+  }
+  document.querySelectorAll('[data-l]').forEach(function(b){b.onclick=function(){layers=+b.dataset.l;document.querySelectorAll('[data-l]').forEach(function(x){x.classList.toggle('on',x===b)});renderCost()}});
+  // ---- open items
+  var OI=[
+   {t:'size',pill:'fix',h:{en:'Size: enclosure is 40.6 mm, limit is 38 mm',he:'גודל: המארז 40.6 מ"מ, המגבלה 38 מ"מ'},p:{en:'The PCB is 38 mm but the enclosure is 40.6 mm across. The case wall and bezel need to shrink.',he:'ה-PCB הוא 38 מ"מ, אבל המארז רחב 40.6 מ"מ. יש לצמצם את דופן המארז והמסגרת.'}},
+   {t:'thick',pill:'fix',h:{en:'Thickness: 9.6 mm, earlier concept was about 6.9 mm',he:'עובי: 9.6 מ"מ, התכנון הקודם היה כ-6.9 מ"מ'},p:{en:'The 18 Nov concept estimated about 6.9 mm with a thin LiPo, so the thinner goal is not met yet. The battery is the main driver (see the bar above).',he:'התכנון מ-18 בנובמבר העריך כ-6.9 מ"מ עם LiPo דקה, ולכן יעד ה"דק יותר" עדיין לא הושג. הסוללה היא הגורם המרכזי (ראו הגרף למעלה).'}},
+   {t:'cost',pill:'aud',h:{en:'Cost: not proven cheaper yet',he:'עלות: עדיין לא הוכח שזול יותר'},p:{en:'Our own 18 Nov estimate for the comparable subtotal was $68.99; today it is $96.38 because more parts are JLCPCB extended parts. The original reference parts were never priced.',he:'ההערכה שלנו מ-18 בנובמבר לסכום ביניים דומה הייתה 68.99 דולר; כיום 96.38 דולר כי יותר רכיבים הם רכיבים מורחבים של JLCPCB. רכיבי הייחוס המקוריים מעולם לא תומחרו.'}},
+   {t:'cost',pill:'fix',h:{en:'Battery protection is not on the board',he:'הגנת סוללה אינה על הלוח'},p:{en:'Use a protected cell or add the protection circuit back before ordering.',he:'יש להשתמש בסוללה מוגנת או להחזיר את מעגל ההגנה לפני הזמנה.'}},
+   {t:'check',pill:'aud',h:{en:'Variant do-not-fit lists need an audit',he:'רשימות רכיבים שאינם מורכבים דורשות בדיקה'},p:{en:'Check the assembly variants before ordering from JLCPCB.',he:'יש לבדוק את גרסאות ההרכבה לפני הזמנה מ-JLCPCB.'}},
+   {t:'check',pill:'val',h:{en:'Prototype validation still to do',he:'אימות על אב טיפוס עדיין נדרש'},p:{en:'24-hour runtime, vibration effect on the compass and BLE range with the case closed are still to be measured.',he:'24 שעות פעולה, השפעת הרטט על המצפן וטווח BLE כשהמארז סגור עדיין צריכים למדוד.'}}];
+  var FL=[['all','All','הכול'],['size','Size','גודל'],['thick','Thickness','עובי'],['cost','Cost','עלות'],['check','Checks','בדיקות']],fsel='all';
+  var PL={fix:['Needs fix','דורש תיקון','p-fix'],val:['To validate','לאימות','p-val'],aud:['To audit','לבדיקה','p-aud']};
+  function renderOpen(){
+    var c=document.getElementById('open-chips');c.innerHTML='';
+    FL.forEach(function(f){var b=document.createElement('button');b.className='chip'+(f[0]===fsel?' on':'');b.textContent=isHe()?f[2]:f[1];b.onclick=function(){fsel=f[0];renderOpen()};c.appendChild(b)});
+    document.getElementById('open-list').innerHTML=OI.filter(function(o){return fsel==='all'||o.t===fsel}).map(function(o){var p=PL[o.pill];return '<details class="it"><summary>'+T(o.h)+'<span class="pill '+p[2]+'">'+(isHe()?p[1]:p[0])+'</span></summary><p>'+T(o.p)+'</p></details>'}).join('');
+  }
+  function all(){renderChg();renderThk();renderCost();renderOpen()}
+  all();document.addEventListener('langchange',all);
+})();
+</script>
 
 </div></div></section>
 
@@ -338,6 +384,7 @@ docs/                 briefs, status, presentations</pre>
     document.querySelectorAll('[data-he]').forEach(function(e){if(e.dataset.en===undefined)e.dataset.en=e.innerHTML;e.innerHTML=h?e.dataset.he:e.dataset.en});
     document.getElementById('langbtn').textContent=h?'English':'עברית';
     try{localStorage.setItem('cwlang',h?'he':'en')}catch(x){}
+    document.dispatchEvent(new Event('langchange'));
   }
   document.getElementById('langbtn').onclick=function(){setLang(!document.body.classList.contains('he'))};
   try{if(localStorage.getItem('cwlang')==='he')setLang(true)}catch(x){}

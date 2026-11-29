@@ -33,7 +33,7 @@ label.t{display:flex;gap:6px;align-items:center;color:var(--mut)}
  <span id="views"></span><span class="sep"></span>
  <span style="color:var(--mut)">Cover</span><span id="coverSw"></span>
  <span style="color:var(--mut)">Faceplate</span><span id="fpSw"></span><span class="sep"></span>
- <button id="measure">Measure</button><button id="clear">Clear</button><button id="partsBtn" class="on">Parts</button><span class="sep"></span><label class="t"><input type="checkbox" id="strapsOn"> Straps</label><label class="t"><input type="checkbox" id="usbOn"> USB cable</label><label class="t">Bend <input type="range" id="bend" min="0" max="100" value="100" style="width:90px"><span id="bendv">100%</span></label><label class="t"><input type="checkbox" id="wristOn" checked> Wrist</label>
+ <button id="measure">Measure</button><button id="clear">Clear</button><button id="partsBtn" class="on">Parts</button><span class="sep"></span><label class="t"><input type="checkbox" id="strapsOn"> Straps</label><label class="t"><input type="checkbox" id="usbOn"> USB cable</label><label class="t"><input type="checkbox" id="holesOn" checked> Service holes</label><label class="t">Bend <input type="range" id="bend" min="0" max="100" value="100" style="width:90px"><span id="bendv">100%</span></label><label class="t"><input type="checkbox" id="wristOn" checked> Wrist</label>
  <label class="t"><input type="checkbox" id="dims" checked> Thickness callouts (exploded)</label>
 </div>
 <div id="side" class="panel"><h4>Parts &amp; thickness</h4><table id="parts"></table></div>
@@ -95,6 +95,10 @@ function buildUI(){
  const t=document.getElementById('parts');const order=['Clear_lens','Faceplate_black','Cover_light_shield','PCBA_top_parts','PCB_envelope','PCBA_bottom_parts','Cradle_plastic','LIR2032_cell','ERM_motor_0720','Housing_bottom','USB_plug_reference'];
  for(const n of order){if(!meshes[n])continue;const tr=t.insertRow();tr.innerHTML=`<td><label><input type="checkbox" ${n==='USB_plug_reference'?'':'checked'} data-n="${n}"> ${nice(n)}</label><div style="color:var(--mut);font-size:11px">${NOMINAL[n]||''}</div></td><td class="v">${fmt(zr[n][1]-zr[n][0])} mm</td>`}
  t.addEventListener('change',e=>{const n=e.target.dataset.n;if(n)meshes[n].visible=e.target.checked});
+ const holeG=new THREE.Group();for(const [hx,hy] of [[39.45,25.0],[27.2,10.6]]){
+  const ring=new THREE.Mesh(new THREE.RingGeometry(1.25,2.1,48),new THREE.MeshBasicMaterial({color:0xff7a00,side:THREE.DoubleSide,depthTest:false,transparent:true,opacity:.95}));ring.position.set(hx,hy,-0.05);ring.renderOrder=20;holeG.add(ring);
+  const pin=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,6,8),new THREE.MeshBasicMaterial({color:0xff7a00,depthTest:false}));pin.rotation.x=Math.PI/2;pin.position.set(hx,hy,-3);pin.renderOrder=20;holeG.add(pin);}
+ S.add(holeG);document.getElementById('holesOn').onchange=e=>{holeG.visible=e.target.checked};
  const uo=document.getElementById('usbOn'),ur=document.querySelector('input[data-n="USB_plug_reference"]');if(uo&&ur){uo.onchange=()=>{ur.checked=uo.checked;go(view)};ur.addEventListener('change',()=>{uo.checked=ur.checked})}
  document.getElementById('measure').onclick=e=>{measuring=!measuring;e.target.classList.toggle('on',measuring);R.domElement.style.cursor=measuring?'crosshair':''};
  const sd=document.getElementById('side'),pb=document.getElementById('partsBtn');const tg=on=>{sd.style.display=on?'block':'none';pb.classList.toggle('on',on)};pb.onclick=()=>tg(sd.style.display==='none');if(innerWidth<1100)tg(false);

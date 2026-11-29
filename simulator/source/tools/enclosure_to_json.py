@@ -5,7 +5,7 @@ SRC = "../../3D_Enclosure/viewer/"
 meta = json.load(open(SRC + "mesh_meta.json"))
 V = np.fromfile(SRC + "mesh_v.bin", "<f4").reshape(-1, 3)
 I = np.fromfile(SRC + "mesh_i.bin", "<u4")
-SKIP = {"PCBA_top_parts", "PCBA_bottom_parts", "PCB_envelope", "J1_J2_header_reference_DNP"}
+SKIP = {"Clear_lens", "PCBA_top_parts", "PCBA_bottom_parts", "PCB_envelope", "J1_J2_header_reference_DNP"}
 out = []
 for n, m in meta.items():
     if n in SKIP: continue
