@@ -14,7 +14,7 @@ This repository consolidates the **mechanical**, **electronics** and **simulatio
 | `electronics/` | `viewer/` PCB viewer, `schematics/` PDFs, `fabrication/` Gerbers, reports, 3D, `bom/` JLCPCB BOM/CPL per variant, `altium/` project sources |
 | `downloads/` | Ready-made zips: entire project, electronics, mechanical, JLCPCB and JLC3DP files |
 | `simulator/` | Standalone LED and daylight simulator, plus `source/` build scripts and model data |
-| `docs/` | Design brief, project status, presentations |
+| `docs/` | Product requirements, presentation |
 
 ## Version
 

@@ -54,6 +54,13 @@ code{background:#0a0e12;padding:1px 5px;border-radius:4px;font-size:12px}
 .dlc:hover{border-color:var(--acc2)}
 .dlc b{display:block}.dlc span{color:var(--mut);font-size:12.5px}
 .dlc.hide{display:none}
+.lang{margin-left:auto;background:var(--acc2);color:#06210f;border:0;border-radius:6px;font:inherit;font-weight:700;padding:6px 14px;cursor:pointer;white-space:nowrap}
+.lang-he{display:none}
+body.he .lang-he{display:block}body.he .lang-en{display:none}
+body.he .page{direction:rtl;text-align:right}
+body.he td,body.he th{text-align:right}
+.blog p,.blog li{max-width:75ch}.blog li{margin:4px 0}
+.blog td:first-child{font-weight:600}
 @media(max-width:600px){nav button{padding:12px 10px}}
 </style>
 </head>
@@ -61,26 +68,28 @@ code{background:#0a0e12;padding:1px 5px;border-radius:4px;font-size:12px}
 <header>
   <div class="brand">Cheap<b>Watch</b> R2</div>
   <nav id="nav">
-    <button data-t="home">Overview</button>
-    <button data-t="mech">Mechanical</button>
-    <button data-t="elec">Electronics</button>
-    <button data-t="sim">Simulator</button>
-    <button data-t="docs">Docs &amp; Files</button>
+    <button data-t="home" data-he="סקירה">Overview</button>
+    <button data-t="mech" data-he="מכאניקה">Mechanical</button>
+    <button data-t="elec" data-he="אלקטרוניקה">Electronics</button>
+    <button data-t="sim" data-he="סימולטור">Simulator</button>
+    <button data-t="docs" data-he="מסמכים וקבצים">Docs &amp; Files</button>
+    <button data-t="blog" data-he="בלוג">Blog</button>
   </nav>
+  <button class="lang" id="langbtn" title="Hebrew / English">עברית</button>
 </header>
 <main>
 
 <!-- OVERVIEW -->
 <section class="tab" id="t-home"><div class="page"><div class="wrap">
   <h1>CheapWatch R2</h1>
-  <p class="lead">Low-cost LED watch: 64-LED matrix, CH592F BLE MCU, LSM6DS3 + MMC5603 sensors, USB-C charging, ERM haptics. Mechanical, electronics and daylight simulation in one place.</p>
+  <p class="lead" data-he="שעון LED זול: מטריצת 64 נוריות, מעבד CH592F עם BLE, חיישני LSM6DS3 ו-MMC5603, טעינת USB-C ורטט ERM. מכאניקה, אלקטרוניקה וסימולציה במקום אחד.">Low-cost LED watch: 64-LED matrix, CH592F BLE MCU, LSM6DS3 + MMC5603 sensors, USB-C charging, ERM haptics. Mechanical, electronics and daylight simulation in one place.</p>
   <div class="grid">
-    <div class="card" data-go="mech"><h3>Mechanical</h3><p>Interactive 3D viewer of the enclosure, straps and PCBA, plus STEP files and FreeCAD source.</p></div>
-    <div class="card" data-go="elec"><h3>Electronics</h3><p>PCB viewer (3D, layers, schematics), schematic PDFs, Gerbers, JLCPCB BOM/CPL and Altium sources.</p></div>
-    <div class="card" data-go="sim"><h3>Simulator</h3><p>Place the watch on a wrist and test LED visibility in daylight.</p></div>
-    <div class="card" data-go="docs"><h3>Docs &amp; Files</h3><p>Design brief, project status and presentations.</p></div>
+    <div class="card" data-go="mech"><h3 data-he="מכאניקה">Mechanical</h3><p data-he="מציג תלת־ממד אינטראקטיבי של המארז, הרצועות וה-PCBA, וכן קובצי STEP ומקור FreeCAD.">Interactive 3D viewer of the enclosure, straps and PCBA, plus STEP files and FreeCAD source.</p></div>
+    <div class="card" data-go="elec"><h3 data-he="אלקטרוניקה">Electronics</h3><p data-he="מציג PCB (תלת־ממד, שכבות, סכמות), קובצי PDF של הסכמות, Gerber, BOM/CPL ל-JLCPCB וקובצי מקור.">PCB viewer (3D, layers, schematics), schematic PDFs, Gerbers, JLCPCB BOM/CPL and Altium sources.</p></div>
+    <div class="card" data-go="sim"><h3 data-he="סימולטור">Simulator</h3><p data-he="מניחים את השעון על פרק היד ובודקים את נראות הנוריות באור יום.">Place the watch on a wrist and test LED visibility in daylight.</p></div>
+    <div class="card" data-go="docs"><h3 data-he="מסמכים וקבצים">Docs &amp; Files</h3><p data-he="דרישות המוצר, מצגת והורדות.">Product requirements, presentation and downloads.</p></div>
   </div>
-  <h2>Design snapshot (Iteration 4)</h2>
+  <h2 data-he="תמונת מצב של העיצוב (איטרציה 4)">Design snapshot (Iteration 4)</h2>
   <table>
     <tr><th>Main variant</th><td>CW-64-USB-ERM (64 LEDs, USB-C, ERM motor)</td></tr>
     <tr><th>PCB</th><td>4 layers (Top signal+GND, Mid2 3V3, Mid1 GND, Bottom signal+GND), ~1.6 mm, 38 mm OD</td></tr>
@@ -94,8 +103,8 @@ code{background:#0a0e12;padding:1px 5px;border-radius:4px;font-size:12px}
 <!-- MECHANICAL -->
 <section class="tab" id="t-mech">
   <div class="sub" data-group="mech">
-    <button data-p="mech-viewer" class="on">3D Viewer</button>
-    <button data-p="mech-files">Renders &amp; Files</button>
+    <button data-p="mech-viewer" class="on" data-he="מציג תלת־ממד">3D Viewer</button>
+    <button data-p="mech-files" data-he="הדמיות וקבצים">Renders &amp; Files</button>
     <span class="sp"></span>
     <a href="mechanical/viewer/CheapWatchR2_Enclosure_Viewer.html" target="_blank">Open full screen &#8599;</a>
   </div>
@@ -123,14 +132,16 @@ code{background:#0a0e12;padding:1px 5px;border-radius:4px;font-size:12px}
 <!-- ELECTRONICS -->
 <section class="tab" id="t-elec">
   <div class="sub" data-group="elec">
-    <button data-p="elec-viewer" class="on">PCB Viewer</button>
-    <button data-p="elec-sch">Schematics (PDF)</button>
-    <button data-p="elec-files">BOM, Fab &amp; Sources</button>
+    <button data-p="elec-viewer" class="on" data-he="מציג PCB">PCB Viewer</button>
+    <button data-p="elec-sch" data-he="סכמות (PDF)">Schematics (PDF)</button>
+    <button data-p="elec-drc" data-he="דוח DRC / ERC">DRC / ERC report</button>
+    <button data-p="elec-files" data-he="BOM, ייצור ומקורות">BOM, Fab &amp; Sources</button>
     <span class="sp"></span>
     <a href="electronics/viewer/CheapWatchR2_PCB_Viewer.html" target="_blank">Open viewer full screen &#8599;</a>
   </div>
   <div class="pane on" id="p-elec-viewer"><iframe data-src="electronics/viewer/CheapWatchR2_PCB_Viewer.html" title="PCB viewer" allowfullscreen></iframe></div>
   <div class="pane" id="p-elec-sch"><iframe data-src="electronics/schematics/CheapWatchR2_Schematics.pdf" title="Schematics"></iframe></div>
+  <div class="pane" id="p-elec-drc"><iframe data-src="electronics/fabrication/CheapWatchR2_DRC_ERC_Report.html" title="DRC and ERC report"></iframe></div>
   <div class="pane" id="p-elec-files"><div class="page"><div class="wrap">
     <h2 style="margin-top:0">Individual schematic sheets</h2>
     <table>
@@ -172,29 +183,28 @@ code{background:#0a0e12;padding:1px 5px;border-radius:4px;font-size:12px}
 <!-- DOCS -->
 <section class="tab" id="t-docs"><div class="page"><div class="wrap">
   <h1>Docs &amp; Files</h1>
-  <h2>Downloads</h2>
+  <h2 data-he="הורדות">Downloads</h2>
   <div class="seg" id="dlseg">
-    <button data-f="all" class="on">Everything</button>
-    <button data-f="elec">Electronics</button>
-    <button data-f="mech">Mechanical</button>
-    <button data-f="jlc">JLCPCB / JLC3DP ready</button>
+    <button data-f="all" class="on" data-he="הכול">Everything</button>
+    <button data-f="elec" data-he="אלקטרוניקה">Electronics</button>
+    <button data-f="mech" data-he="מכאניקה">Mechanical</button>
+    <button data-f="jlc" data-he="מוכן ל-JLCPCB / JLC3DP">JLCPCB / JLC3DP ready</button>
   </div>
   <div class="dl">
-    <a class="dlc" data-k="all" href="downloads/CheapWatchR2_Full_Project.zip" download><b>Entire project</b><span>Electronics + mechanical + simulator + docs &middot; 86 MB</span></a>
-    <a class="dlc" data-k="elec" href="downloads/CheapWatchR2_Electronics.zip" download><b>Electronics package</b><span>Altium sources, schematics, Gerbers, BOM/CPL, PCB viewer &middot; 33 MB</span></a>
-    <a class="dlc" data-k="mech" href="downloads/CheapWatchR2_Mechanical.zip" download><b>Mechanical package</b><span>STEP, STL, FreeCAD source, renders, 3D viewer &middot; 44 MB</span></a>
-    <a class="dlc" data-k="jlc elec" href="downloads/JLCPCB_PCB_Gerbers.zip" download><b>JLCPCB: PCB Gerbers</b><span>Gerber + drill zip, upload at jlcpcb.com/quote &middot; 175 KB</span></a>
-    <a class="dlc" data-k="jlc elec" href="downloads/JLCPCB_PCBA_Gerbers_BOM_CPL.zip" download><b>JLCPCB: PCB assembly</b><span>Gerbers + BOM + CPL (main variant CW-64-USB-ERM) &middot; 178 KB</span></a>
-    <a class="dlc" data-k="jlc mech" href="downloads/JLC3DP_Enclosure_STEP.zip" download><b>JLC3DP: enclosure STEP</b><span>Housing, cradle, faceplate, lens, cover, straps &middot; 1.2 MB</span></a>
-    <a class="dlc" data-k="jlc mech" href="downloads/JLC3DP_Enclosure_STL.zip" download><b>JLC3DP: enclosure STL</b><span>Same printable parts as STL &middot; 273 KB</span></a>
+    <a class="dlc" data-k="all" href="downloads/CheapWatchR2_Full_Project.zip" download><b data-he="הפרויקט המלא">Entire project</b><span data-he="אלקטרוניקה + מכאניקה + סימולטור + מסמכים · 86 MB">Electronics + mechanical + simulator + docs &middot; 86 MB</span></a>
+    <a class="dlc" data-k="elec" href="downloads/CheapWatchR2_Electronics.zip" download><b data-he="חבילת אלקטרוניקה">Electronics package</b><span data-he="קובצי Altium, סכמות, Gerber, BOM/CPL, מציג PCB · 33 MB">Altium sources, schematics, Gerbers, BOM/CPL, PCB viewer &middot; 33 MB</span></a>
+    <a class="dlc" data-k="mech" href="downloads/CheapWatchR2_Mechanical.zip" download><b data-he="חבילת מכאניקה">Mechanical package</b><span data-he="STEP, STL, מקור FreeCAD, הדמיות, מציג תלת־ממד · 44 MB">STEP, STL, FreeCAD source, renders, 3D viewer &middot; 44 MB</span></a>
+    <a class="dlc" data-k="jlc elec" href="downloads/JLCPCB_PCB_Gerbers.zip" download><b data-he="JLCPCB: קובצי Gerber">JLCPCB: PCB Gerbers</b><span data-he="Gerber + קידוח, להעלאה ב-jlcpcb.com/quote · 175 KB">Gerber + drill zip, upload at jlcpcb.com/quote &middot; 175 KB</span></a>
+    <a class="dlc" data-k="jlc elec" href="downloads/JLCPCB_PCBA_Gerbers_BOM_CPL.zip" download><b data-he="JLCPCB: הרכבת PCB">JLCPCB: PCB assembly</b><span data-he="Gerber + BOM + CPL (גרסה ראשית CW-64-USB-ERM) · 178 KB">Gerbers + BOM + CPL (main variant CW-64-USB-ERM) &middot; 178 KB</span></a>
+    <a class="dlc" data-k="jlc mech" href="downloads/JLC3DP_Enclosure_STEP.zip" download><b data-he="JLC3DP: מארז STEP">JLC3DP: enclosure STEP</b><span data-he="בסיס, תושבת סוללה, לוח חזית, עדשה, כיסוי, רצועות · 1.2 MB">Housing, cradle, faceplate, lens, cover, straps &middot; 1.2 MB</span></a>
+    <a class="dlc" data-k="jlc mech" href="downloads/JLC3DP_Enclosure_STL.zip" download><b data-he="JLC3DP: מארז STL">JLC3DP: enclosure STL</b><span data-he="אותם חלקים להדפסה בפורמט STL · 273 KB">Same printable parts as STL &middot; 273 KB</span></a>
   </div>
   <p style="color:var(--mut);font-size:12px">Variant-specific BOM/CPL for all 12 variants are inside the electronics package (<code>electronics/bom/BOM_JLCPCB/</code>). JLCPCB assembly: check the DNP audit note on the Overview tab first.</p>
-  <h2>Project documents</h2>
+  <h2 data-he="מסמכי פרויקט">Project documents</h2>
   <table>
-    <tr><td><a href="docs/DESIGN_BRIEF.md">DESIGN_BRIEF.md</a></td><td>Original design brief</td></tr>
-    <tr><td><a href="docs/ESTADO_PROYECTO.md">ESTADO_PROYECTO.md</a></td><td>Project status (Spanish)</td></tr>
-    <tr><td><a href="docs/CheapWatchR2_OnePCB_EN.html">One-PCB presentation (EN)</a></td><td>Concept presentation</td></tr>
-    <tr><td><a href="docs/CheapWatchR2_Variantes_ES.html">Variants (ES)</a></td><td>Variant overview</td></tr>
+    <tr><td><a href="docs/CheapWatchR2_Product_Requirements.pdf">Product requirements (PDF)</a></td><td>The original brief: 38 mm limit, BLE, 24 h runtime, JLCPCB deliverables</td></tr>
+    <tr><td><a href="docs/CheapWatchR2_OnePCB_EN.html">One-PCB presentation</a></td><td>Concept presentation (18 Nov concept)</td></tr>
+    <tr><td><a href="electronics/fabrication/CheapWatchR2_DRC_ERC_Report.html">DRC / ERC report</a></td><td>Latest design checks, also under Electronics</td></tr>
   </table>
   <h2>Repository layout</h2>
   <pre style="background:var(--panel);padding:14px;border-radius:8px;overflow:auto;font-size:12.5px">index.html            this page
@@ -203,6 +213,95 @@ electronics/          viewer/  schematics/  fabrication/  bom/  altium/
 downloads/            ready-made zips (full, electronics, mechanical, JLCPCB, JLC3DP)
 simulator/            standalone simulator + source/ (build scripts, model data)
 docs/                 briefs, status, presentations</pre>
+</div></div></section>
+
+<!-- BLOG -->
+<section class="tab" id="t-blog"><div class="page blog"><div class="wrap">
+
+<div class="lang-en">
+  <h1>How CheapWatch R2 evolved</h1>
+  <p class="lead">A short, plain-language account of what was asked, what we changed and where the design stands today (29 Nov 2026).</p>
+
+  <h2>What was requested</h2>
+  <p>The <a href="docs/CheapWatchR2_Product_Requirements.pdf">product brief</a> asked for a compact, low-cost round wristwatch: tilt-compensated compass heading, data over Bluetooth Low Energy, remote commands to vibrate and wake the display, a wake button, a 24-hour runtime target and a body no larger than 38 mm. It named reference parts (an ESP32-S3 module, a 1.28&quot; 240&times;240 round TFT, QMI8658A and QMC5883P sensors, a protected LiPo cell, an ERM motor and a pogo-pin dock) and explicitly welcomed substitutions to cut size and cost.</p>
+
+  <h2>Our goal: cheaper and thinner</h2>
+  <p>We treated the reference parts as a starting point. The idea: drop the colour display module, use a smaller and cheaper wireless chip, and fit everything on one 38 mm round board, so the watch costs less and needs less space.</p>
+
+  <h2>What we changed</h2>
+  <table>
+    <tr><th>Asked for</th><th>What we built</th><th>Why</th></tr>
+    <tr><td>Round TFT display</td><td>64-LED matrix (32-LED variants too), driven by three 74HC595 shift registers and MOSFET row drivers</td><td>No display module or backlight; shows heading and alerts; the Simulator tab checks daylight readability</td></tr>
+    <tr><td>ESP32-S3 module</td><td>WCH CH592F Bluetooth LE 5 chip with a printed antenna on the PCB</td><td>A bare chip costs less than a module, and a printed antenna removes the antenna connector. Still a BLE peripheral</td></tr>
+    <tr><td>QMI8658A motion sensor</td><td>LSM6DS3TR-C</td><td>Same accelerometer/gyro function over I&sup2;C; available from the JLCPCB parts library</td></tr>
+    <tr><td>QMC5883P magnetometer</td><td>MMC5603NJ</td><td>Same compass function over I&sup2;C; available from the JLCPCB parts library</td></tr>
+    <tr><td>Protected LiPo</td><td>LIR2032 rechargeable coin cell in the enclosure model</td><td>Fits a thin round case. A protection circuit is not on the board (see open items)</td></tr>
+    <tr><td>Pogo-pin dock</td><td>USB-C in the main variant; coil-pad wireless charging and battery-only variants</td><td>One board serves 12 variants (32/64 LEDs &times; USB / wireless / battery &times; ERM / piezo)</td></tr>
+    <tr><td>ERM vibration motor</td><td>0720 ERM motor, with a piezo option</td><td>Small enough for the case; solder jumpers choose the haptic type</td></tr>
+    <tr><td>Board</td><td>4-layer, 38 mm round PCB, 0.1 mm tracks</td><td>Room for the antenna and all routing inside the 38 mm outline</td></tr>
+  </table>
+
+  <h2>Where it stands</h2>
+  <ul>
+    <li><b>Electronics (Iteration 4):</b> 201 parts, 0 design-rule violations, 0 unrouted nets, 0 active schematic warnings. Gerbers and the JLCPCB BOM/CPL are generated.</li>
+    <li><b>Mechanical:</b> a complete enclosure model (housing, battery cradle, faceplate film with LED windows, clear lens, cover, straps) with STEP files ready for 3D printing. The collision check found no overlaps between the checked parts.</li>
+    <li><b>Cost (estimate, not a quote):</b> about $122 for five watches with a 2-layer board, $130 with 4 layers, so roughly $24&ndash;26 per watch. Parts are about $4.90 per watch; the biggest line is JLCPCB extended-part fees ($39.91 of the total).</li>
+  </ul>
+
+  <h2>Honest open items against the brief</h2>
+  <ul>
+    <li><b>Size:</b> the PCB is 38 mm, but the enclosure is 40.6 mm across, over the 38 mm body limit. The case wall and bezel need to shrink.</li>
+    <li><b>Thickness:</b> the enclosure is 9.6 mm tall. Our earlier concept (18 Nov) estimated about 6.9 mm with a thin LiPo, so the &ldquo;thinner&rdquo; goal is not met yet. The battery is the main driver.</li>
+    <li><b>Cost:</b> our own 18 Nov estimate for the comparable subtotal was $68.99; the current one is $96.38 because more parts are JLCPCB &ldquo;extended&rdquo; parts. We never priced the original reference parts, so &ldquo;cheaper&rdquo; is not proven either.</li>
+    <li><b>Battery protection:</b> not on the board. Use a protected cell or add the circuit back before ordering.</li>
+    <li><b>Variants:</b> the do-not-fit lists need an audit before ordering assembly.</li>
+    <li><b>Prototype validation:</b> 24-hour runtime, vibration effect on the compass and BLE range with the case closed are still to be measured.</li>
+    <li><b>Simulator:</b> it still uses the enclosure model from before the last faceplate change.</li>
+  </ul>
+</div>
+
+<div class="lang-he" dir="rtl">
+  <h1>כך התפתח CheapWatch R2</h1>
+  <p class="lead">תיאור קצר וברור של מה שהתבקש, מה שינינו, והיכן העיצוב עומד היום (29 בנובמבר 2026).</p>
+
+  <h2>מה התבקש</h2>
+  <p><a href="docs/CheapWatchR2_Product_Requirements.pdf">מסמך דרישות המוצר</a> ביקש שעון יד עגול, קטן וזול: מצפן מפוצה הטיה, שליחת נתונים ב-Bluetooth Low Energy, פקודות מרחוק לרטט ולהדלקת התצוגה, כפתור הדלקה, יעד של 24 שעות פעולה וגוף שאינו עולה על 38 מ&quot;מ. המסמך הציע רכיבי ייחוס (מודול ESP32-S3, תצוגת TFT עגולה בגודל 1.28 אינץ&#39; ברזולוציה 240&times;240, חיישני QMI8658A ו-QMC5883P, סוללת LiPo מוגנת, מנוע רטט ERM ותחנת עגינה עם פיני pogo) ובירך במפורש על החלפות לצמצום גודל ועלות.</p>
+
+  <h2>המטרה שלנו: זול ודק יותר</h2>
+  <p>התייחסנו לרכיבי הייחוס כנקודת התחלה. הרעיון: לוותר על מודול התצוגה הצבעוני, להשתמש בשבב אלחוטי קטן וזול יותר, ולהכניס הכול ללוח עגול אחד בקוטר 38 מ&quot;מ, כך שהשעון יעלה פחות ויתפוס פחות מקום.</p>
+
+  <h2>מה שינינו</h2>
+  <table>
+    <tr><th>מה התבקש</th><th>מה בנינו</th><th>למה</th></tr>
+    <tr><td>תצוגת TFT עגולה</td><td>מטריצת 64 נוריות LED (וגם גרסאות של 32), עם שלושה אוגרי הזזה 74HC595 ומנהלי שורות מסוג MOSFET</td><td>בלי מודול תצוגה ובלי תאורה אחורית; מציגה כיוון והתראות; לשונית הסימולטור בודקת קריאות באור יום</td></tr>
+    <tr><td>מודול ESP32-S3</td><td>שבב WCH CH592F עם Bluetooth LE 5 ואנטנה מודפסת על ה-PCB</td><td>שבב חשוף זול ממודול, ואנטנה מודפסת מבטלת את מחבר האנטנה. עדיין התקן BLE היקפי</td></tr>
+    <tr><td>חיישן תנועה QMI8658A</td><td>LSM6DS3TR-C</td><td>אותה פונקציה של מד תאוצה וג&#39;יירו ב-I&sup2;C; זמין בספריית הרכיבים של JLCPCB</td></tr>
+    <tr><td>מגנטומטר QMC5883P</td><td>MMC5603NJ</td><td>אותה פונקציית מצפן ב-I&sup2;C; זמין בספריית הרכיבים של JLCPCB</td></tr>
+    <tr><td>LiPo מוגנת</td><td>סוללת מטבע נטענת LIR2032 במודל המארז</td><td>מתאימה למארז עגול דק. מעגל הגנה אינו על הלוח (ראו נקודות פתוחות)</td></tr>
+    <tr><td>תחנת עגינה עם pogo</td><td>USB-C בגרסה הראשית; טעינה אלחוטית עם משטחי סליל וגרסת סוללה בלבד</td><td>לוח אחד משרת 12 גרסאות (32/64 נוריות &times; USB / אלחוטי / סוללה &times; ERM / פיאזו)</td></tr>
+    <tr><td>מנוע רטט ERM</td><td>מנוע ERM מסוג 0720, עם אפשרות לפיאזו</td><td>קטן מספיק למארז; גשרי הלחמה קובעים את סוג הרטט</td></tr>
+    <tr><td>הלוח</td><td>PCB עגול בקוטר 38 מ&quot;מ, 4 שכבות, מסלולים של 0.1 מ&quot;מ</td><td>מקום לאנטנה ולכל הניתוב בתוך קו המתאר של 38 מ&quot;מ</td></tr>
+  </table>
+
+  <h2>המצב כיום</h2>
+  <ul>
+    <li><b>אלקטרוניקה (איטרציה 4):</b> 201 רכיבים, 0 הפרות של כללי תכנון, 0 רשתות לא מנותבות, 0 אזהרות פעילות בסכמה. קובצי Gerber ו-BOM/CPL ל-JLCPCB נוצרו.</li>
+    <li><b>מכאניקה:</b> מודל מארז שלם (בסיס, תושבת סוללה, סרט חזית עם חלונות ל-LED, עדשה שקופה, כיסוי, רצועות) עם קובצי STEP מוכנים להדפסה תלת־ממדית. בדיקת ההתנגשויות לא מצאה חפיפות בין החלקים שנבדקו.</li>
+    <li><b>עלות (הערכה, לא הצעת מחיר):</b> כ-122 דולר לחמישה שעונים עם לוח של 2 שכבות, 130 דולר עם 4 שכבות, כלומר כ-24 עד 26 דולר לשעון. הרכיבים עולים כ-4.90 דולר לשעון; הסעיף הגדול ביותר הוא עמלות רכיבים &quot;מורחבים&quot; של JLCPCB (39.91 דולר מהסכום).</li>
+  </ul>
+
+  <h2>נקודות פתוחות מול הדרישות</h2>
+  <ul>
+    <li><b>גודל:</b> ה-PCB הוא 38 מ&quot;מ, אבל המארז רחב 40.6 מ&quot;מ, מעל מגבלת 38 מ&quot;מ לגוף. יש לצמצם את דופן המארז והמסגרת.</li>
+    <li><b>עובי:</b> המארז בגובה 9.6 מ&quot;מ. בתכנון הקודם שלנו (18 בנובמבר) הוערך כ-6.9 מ&quot;מ עם LiPo דקה, כך שיעד ה&quot;דק יותר&quot; עדיין לא הושג. הסוללה היא הגורם המרכזי.</li>
+    <li><b>עלות:</b> ההערכה שלנו מ-18 בנובמבר לסכום ביניים דומה הייתה 68.99 דולר; כיום 96.38 דולר כי יותר רכיבים הם רכיבים &quot;מורחבים&quot; של JLCPCB. מעולם לא תמחרנו את רכיבי הייחוס המקוריים, ולכן גם &quot;זול יותר&quot; עדיין לא הוכח.</li>
+    <li><b>הגנת סוללה:</b> אינה על הלוח. יש להשתמש בסוללה מוגנת או להחזיר את המעגל לפני הזמנה.</li>
+    <li><b>גרסאות:</b> רשימות הרכיבים שאינם מורכבים דורשות בדיקה לפני הזמנת הרכבה.</li>
+    <li><b>אימות על אב טיפוס:</b> 24 שעות פעולה, השפעת הרטט על המצפן וטווח BLE כשהמארז סגור עדיין צריכים למדוד.</li>
+    <li><b>סימולטור:</b> עדיין משתמש במודל המארז שלפני השינוי האחרון בלוח החזית.</li>
+  </ul>
+</div>
+
 </div></div></section>
 
 </main>
@@ -234,6 +333,14 @@ docs/                 briefs, status, presentations</pre>
       c.classList.toggle('hide',b.dataset.f!=='all'&&c.dataset.k.split(' ').indexOf(b.dataset.f)<0&&!(b.dataset.f==='jlc'&&false));
     });
   }});
+  function setLang(h){
+    document.documentElement.lang=h?'he':'en';document.body.classList.toggle('he',h);
+    document.querySelectorAll('[data-he]').forEach(function(e){if(e.dataset.en===undefined)e.dataset.en=e.innerHTML;e.innerHTML=h?e.dataset.he:e.dataset.en});
+    document.getElementById('langbtn').textContent=h?'English':'עברית';
+    try{localStorage.setItem('cwlang',h?'he':'en')}catch(x){}
+  }
+  document.getElementById('langbtn').onclick=function(){setLang(!document.body.classList.contains('he'))};
+  try{if(localStorage.getItem('cwlang')==='he')setLang(true)}catch(x){}
   show((location.hash||'#home').slice(1));
 })();
 </script>

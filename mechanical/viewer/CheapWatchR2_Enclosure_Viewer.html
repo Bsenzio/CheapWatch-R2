@@ -1119,6 +1119,7 @@ async function load(){
   const idx=new Uint32Array(m.in);for(let k=0;k<m.in;k++)idx[k]=I[m.i0+k];g.setIndex(new THREE.BufferAttribute(idx,1));g.computeVertexNormals();g.computeBoundingBox();
   const wire=n.startsWith('Wire_');const c=wire?(n.endsWith('red')?0xe01010:0x151515):(COL[n]??0x888888);
   const mat=new THREE.MeshStandardMaterial({color:c,roughness:wire?.6:.55,metalness:/^(LIR|ERM)/.test(n)?.5:.1,side:THREE.DoubleSide,flatShading:true});
+  if(n==='Faceplate_black'){mat.polygonOffset=true;mat.polygonOffsetFactor=-4;mat.polygonOffsetUnits=-4;mat.flatShading=false;mat.roughness=.85}
   if(n==='Clear_lens'){mat.transparent=true;mat.opacity=.3;mat.depthWrite=false;mat.roughness=.1;mat.metalness=0}
   const me=new THREE.Mesh(g,mat);me.name=n;S.add(me);meshes[n]=me;mats[n]=mat;zr[n]=[g.boundingBox.min.z,g.boundingBox.max.z];
  }
