@@ -171,9 +171,14 @@ body.he td,body.he th{text-align:right}
 
 <!-- SIMULATOR -->
 <section class="tab" id="t-sim">
-  <div class="sub"><span style="color:var(--mut);font-size:13px">LED &amp; daylight simulator</span><span class="sp"></span>
-    <a href="simulator/CheapWatch_LED_Daylight_Simulator.html" target="_blank">Open full screen &#8599;</a></div>
-  <div class="pane on"><iframe data-src="simulator/CheapWatch_LED_Daylight_Simulator.html" title="Simulator" allowfullscreen></iframe></div>
+  <div class="sub" data-group="sim">
+    <button data-p="sim-led" class="on" data-he="סימולטור LED ואור יום">LED &amp; Daylight</button>
+    <button data-p="sim-fw" data-he="סימולטור קושחת השבב">Chip Firmware</button>
+    <span class="sp"></span>
+    <a href="simulator/CheapWatch_LED_Daylight_Simulator.html" target="_blank" id="simfull">Open full screen &#8599;</a>
+  </div>
+  <div class="pane on" id="p-sim-led"><iframe data-src="simulator/CheapWatch_LED_Daylight_Simulator.html" title="LED and daylight simulator" allowfullscreen></iframe></div>
+  <div class="pane" id="p-sim-fw"><iframe data-src="simulator/CheapWatch_Chip_Firmware_Simulator.html" title="Chip firmware simulator" allowfullscreen></iframe></div>
 </section>
 
 <!-- DOCS -->
@@ -187,7 +192,7 @@ body.he td,body.he th{text-align:right}
     <button data-f="jlc" data-he="מוכן ל-JLCPCB / JLC3DP">JLCPCB / JLC3DP ready</button>
   </div>
   <div class="dl">
-    <a class="dlc" data-k="all" href="downloads/CheapWatchR2_Full_Project.zip" download><b data-he="הפרויקט המלא">Entire project</b><span data-he="אלקטרוניקה + מכאניקה + סימולטור + מסמכים · 86 MB">Electronics + mechanical + simulator + docs &middot; 86 MB</span></a>
+    <a class="dlc" data-k="all" href="downloads/CheapWatchR2_Full_Project.zip" download><b data-he="הפרויקט המלא">Entire project</b><span data-he="אלקטרוניקה + מכאניקה + סימולטור + מסמכים · 91 MB">Electronics + mechanical + simulator + docs &middot; 91 MB</span></a>
     <a class="dlc" data-k="elec" href="downloads/CheapWatchR2_Electronics.zip" download><b data-he="חבילת אלקטרוניקה">Electronics package</b><span data-he="קובצי Altium, סכמות, Gerber, BOM/CPL, מציג PCB · 33 MB">Altium sources, schematics, Gerbers, BOM/CPL, PCB viewer &middot; 33 MB</span></a>
     <a class="dlc" data-k="mech" href="downloads/CheapWatchR2_Mechanical.zip" download><b data-he="חבילת מכאניקה">Mechanical package</b><span data-he="STEP, STL, מקור FreeCAD, הדמיות, מציג תלת־ממד · 44 MB">STEP, STL, FreeCAD source, renders, 3D viewer &middot; 44 MB</span></a>
     <a class="dlc" data-k="jlc elec" href="downloads/JLCPCB_PCB_Gerbers.zip" download><b data-he="JLCPCB: קובצי Gerber">JLCPCB: PCB Gerbers</b><span data-he="Gerber + קידוח, להעלאה ב-jlcpcb.com/quote · 175 KB">Gerber + drill zip, upload at jlcpcb.com/quote &middot; 175 KB</span></a>
@@ -207,7 +212,7 @@ body.he td,body.he th{text-align:right}
 mechanical/           viewer/  step/  renders/  source/ (FreeCAD + scripts)
 electronics/          viewer/  schematics/  fabrication/  bom/  altium/
 downloads/            ready-made zips (full, electronics, mechanical, JLCPCB, JLC3DP)
-simulator/            standalone simulator + source/ (build scripts, model data)
+simulator/            LED/daylight + chip-firmware simulators and their sources
 docs/                 briefs, status, presentations</pre>
 </div></div></section>
 
@@ -366,6 +371,7 @@ body.he details.it summary .pill{margin-left:0;margin-right:auto}
       sub.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});
       tab.querySelectorAll('.pane').forEach(function(p){p.classList.toggle('on',p.id==='p-'+b.dataset.p)});
       loadFrames(tab);
+      if(b.dataset.p==='sim-led'||b.dataset.p==='sim-fw')document.getElementById('simfull').href=b.dataset.p==='sim-fw'?'simulator/CheapWatch_Chip_Firmware_Simulator.html':'simulator/CheapWatch_LED_Daylight_Simulator.html';
     }});
   });
   var seg=document.querySelectorAll('#dlseg button');

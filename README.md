@@ -13,7 +13,7 @@ This repository consolidates the **mechanical**, **electronics** and **simulatio
 | `mechanical/` | `viewer/` 3D enclosure viewer, `step/` STEP parts, `renders/`, `source/` FreeCAD file and build scripts |
 | `electronics/` | `viewer/` PCB viewer, `schematics/` PDFs, `fabrication/` Gerbers, reports, 3D, `bom/` JLCPCB BOM/CPL per variant, `altium/` project sources |
 | `downloads/` | Ready-made zips: entire project, electronics, mechanical, JLCPCB and JLC3DP files |
-| `simulator/` | Standalone LED and daylight simulator, plus `source/` build scripts and model data |
+| `simulator/` | LED and daylight simulator (`source/`) and CH592F chip-firmware simulator (`firmware_source/`, build script expects the full Altium project folder) |
 | `docs/` | Product requirements, presentation |
 
 ## Version
@@ -23,7 +23,6 @@ Electronics and simulator: Iteration 4 (2026-11-29). Mechanical: enclosure build
 ## Known caveats
 
 - Variant DNP entries need an audit before ordering from JLCPCB (see the Overview tab note).
-- The simulator embeds an enclosure model generated before the latest faceplate-window change; rebuild with `simulator/source/build_sim.py` after regenerating `tools/enclosure.json`.
 - Very large STEP files (full assembly, PCBA parts) are zipped in `mechanical/step/Large_STEP_files.zip`.
 - Datasheets are not included (copyright and size).
 

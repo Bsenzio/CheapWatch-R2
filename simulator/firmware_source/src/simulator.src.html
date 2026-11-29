@@ -1,0 +1,867 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CheapWatch R2 Simulator</title>
+<style>
+:root{--bg:#0f1318;--panel:#171d25;--line:#283240;--tx:#e6ebf2;--mut:#8b97a8;--acc:#4cc2ff;--led:#ff3b30;--ok:#3ddc97;--warn:#ffb020;
+--c-run:#ff6b6b;--c-idle:#ffb020;--c-halt:#c792ea;--c-sleep:#4cc2ff;--c-shutdown:#3ddc97;--c-charge:#3ddc97;--off:#2a3340}
+@media (prefers-color-scheme:light){:root{--bg:#f3f5f8;--panel:#fff;--line:#d5dbe4;--tx:#18202b;--mut:#5d6a7c;--acc:#0a7bc4;--led:#e0281d;--off:#cfd5de}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,Segoe UI,sans-serif}
+header{padding:10px 16px 0;border-bottom:1px solid var(--line)}
+header h1{font-size:17px;margin:0 0 2px;font-weight:650}header small{color:var(--mut)}
+nav{display:flex;gap:4px;margin-top:8px}
+nav button{border-radius:8px 8px 0 0;border-bottom:none;padding:7px 16px;background:var(--bg)}
+nav button.on{background:var(--panel);border-color:var(--acc);color:var(--acc);font-weight:600}
+main.sim{display:grid;grid-template-columns:minmax(320px,400px) minmax(340px,1fr) minmax(320px,430px);gap:12px;padding:12px 16px}
+main.ckt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px 16px}
+@media(max-width:1150px){main.sim{grid-template-columns:1fr 1fr}}
+@media(max-width:820px){main.sim,main.ckt{grid-template-columns:1fr}}
+[hidden]{display:none!important}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px;min-width:0}
+.card h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:0 0 8px;font-weight:600}
+.wide{grid-column:1/-1}
+button,select,input,textarea{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 9px}
+button{cursor:pointer}button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);color:#04121c;border-color:var(--acc);font-weight:600}
+button.sm{padding:2px 8px;font-size:12px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
+.row label{color:var(--mut);min-width:70px;font-size:13px}
+input[type=range]{flex:1;padding:0;min-width:100px}input[type=number]{width:78px}input[type=checkbox]{padding:0}
+svg text{fill:var(--mut)}
+#view{width:100%;height:330px;display:block;background:radial-gradient(#26303d,#10151b);border-radius:8px;touch-action:none}
+#face{width:100%;max-width:340px;display:block;margin:0 auto}
+.kpi{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.kpi div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}
+.kpi b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.kpi span{color:var(--mut);font-size:12px}
+canvas#plot{width:100%;height:210px;display:block;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.bar{display:flex;align-items:center;gap:8px;margin:3px 0;font-size:12px}
+.bar i{display:block;height:9px;border-radius:4px;background:var(--acc);min-width:1px}
+.bar span:first-child{width:104px;color:var(--mut)}.bar span:last-child{margin-left:auto;font-variant-numeric:tabular-nums}
+textarea#code{width:100%;height:360px;font:12px/1.35 Consolas,monospace;resize:vertical;white-space:pre;tab-size:2}
+#log,#phlog{height:120px;overflow:auto;font:11.5px/1.35 Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px;white-space:pre-wrap}
+.err{color:var(--led)}.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600;color:#04121c}
+details{margin-top:6px;color:var(--mut);font-size:12.5px}details pre{white-space:pre-wrap;margin:6px 0;color:var(--tx);font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:2px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--mut);font-weight:600}td input{width:100%}
+.note{color:var(--mut);font-size:12px}.mono{font:12px Consolas,monospace}
+#readout{font:12px/1.5 Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin-top:6px;white-space:pre;overflow:auto}
+.warnbox{border:1px solid var(--warn);border-radius:8px;padding:6px 10px;margin:8px 0;font-size:12.5px;background:rgba(255,176,32,.08)}
+/* circuit tab */
+.flow{width:100%;display:block}
+.flow rect.n{fill:var(--bg);stroke:var(--line);stroke-width:1.2;rx:7}
+.flow rect.n.act{stroke:var(--acc)}
+.flow .t1{fill:var(--tx);font-size:11.5px;font-weight:600}.flow .t2{fill:var(--mut);font-size:10px}.flow .t3{fill:var(--acc);font-size:11px;font-weight:600}
+.flow line.e{stroke:var(--line);stroke-width:2}
+.flow line.e.on{stroke:var(--acc);stroke-dasharray:5 4;animation:fl .6s linear infinite}
+.flow line.e.rev{animation-direction:reverse}
+.flow text.el{font-size:10px;fill:var(--tx)}
+@keyframes fl{to{stroke-dashoffset:-9}}
+#mx text{font-size:8px}
+.scroll{max-height:420px;overflow:auto}
+</style>
+</head>
+<body>
+<header>
+  <h1>CheapWatch R2 &mdash; Firmware, 3D, Circuit &amp; Power Simulator</h1>
+  <small>CH592F (RISC-V + BLE 5) &middot; LSM6DS3TR-C IMU &middot; MMC5603 mag &middot; 3&times;74HC595 + 10 PMOS row switches &middot; 91 LEDs &middot; TP4054 charger &middot; XC6206 3V3 LDO &middot; ERM haptic &mdash; nets taken from your PCB</small>
+  <nav><button id="tab1" class="on">Watch &amp; Firmware</button><button id="tab2">Circuit &amp; Power Flow</button></nav>
+</header>
+
+<!-- ================= TAB 1 ================= -->
+<main class="sim" id="pane1">
+<section>
+  <div class="card">
+    <h2>3D model (from your STEP export) &mdash; orientation drives the sensors</h2>
+    <canvas id="view"></canvas>
+    <div class="row" style="margin-top:6px">
+      <label style="min-width:0"><input type="checkbox" id="encl"> enclosure</label>
+      <label style="min-width:0"><input type="checkbox" id="dragw" checked> drag rotates the watch</label>
+      <button class="sm" id="camReset">Reset camera</button><span id="v3msg" class="note"></span>
+    </div>
+    <div class="row"><label>Azimuth</label><input type="range" id="yaw" min="0" max="359" value="0"><span id="yawv" class="note mono">0&deg;</span></div>
+    <div class="row"><label>Pitch</label><input type="range" id="pit" min="-180" max="180" value="0"><span id="pitv" class="note mono">0&deg;</span></div>
+    <div class="row"><label>Roll</label><input type="range" id="rol" min="-180" max="180" value="0"><span id="rolv" class="note mono">0&deg;</span></div>
+    <div class="row"><label>Interference</label><input type="range" id="hi" min="0" max="60" value="0"><span id="hiv" class="note mono">0 &micro;T</span></div>
+    <div class="row"><button id="oFlat">Flat</button><button id="oWrist">Wrist raised</button><button id="oVert">Vertical</button><button id="oDown">Face down</button></div>
+    <p class="note" style="margin:4px 0 0">Azimuth = compass bearing of the 12 o'clock edge. Pitch tips 12 o'clock up; roll tips 3 o'clock down. Interference = hard-iron offset on the magnetometer (motor / cell). The ERM motor shakes in 3D when driven.</p>
+  </div>
+  <div class="card">
+    <h2>Face view &amp; checks</h2>
+    <svg id="face" viewBox="-1 -1 40 40"></svg>
+    <div id="readout"></div>
+  </div>
+  <div class="card">
+    <h2>Inputs &amp; environment</h2>
+    <div class="row"><button id="bBtn">Press button</button><button id="bRaise">Wrist raise</button><button id="bShake">Shake</button><label style="min-width:0"><input type="checkbox" id="usb"> USB-C plugged</label></div>
+    <div class="row"><label style="min-width:90px">Temperature</label><input type="range" id="temp" min="-20" max="60" value="25"><span id="tempv" class="note mono">25 &deg;C</span></div>
+    <div class="row"><label style="min-width:0"><input type="checkbox" id="jp1"> JP1 closed (BUILD_ID)</label><label style="min-width:0">SW3</label>
+      <select id="sw3"><option value="i2c">I2C (sensors on)</option><option value="dbg">DBG (sensors cut)</option></select></div>
+    <div class="row"><span class="note">MCU:</span> <span id="modePill" class="pill">-</span> <span class="note">Motor:</span> <b id="motorState" style="font-weight:600">off</b></div>
+  </div>
+  <div class="card">
+    <h2>Virtual phone (BLE central)</h2>
+    <div class="row"><button id="pScan">Scan</button><button id="pCon">Connect</button><button id="pDis">Disconnect</button><span class="note">link: <b id="bleState" style="font-weight:600">off</b></span></div>
+    <table id="gatt"></table>
+    <div class="row"><input id="pTx" value="DRONE" style="width:100px"><button id="pSend">Write cmd (FFF2)</button></div>
+    <div class="row"><button class="sm" data-cmd="DRONE">DRONE</button><button class="sm" data-cmd="BULLET">BULLET</button><button class="sm" data-cmd="MODE">MODE</button><button class="sm" data-cmd="VIBRATE">VIBRATE</button><button class="sm" data-cmd="TICK">TICK</button></div>
+    <div id="phlog"></div>
+  </div>
+</section>
+
+<section>
+  <div class="card">
+    <h2>Simulation</h2>
+    <div class="row">
+      <button id="run" class="pri">Pause</button><button id="reset">Reset</button>
+      <label style="min-width:0">Speed</label>
+      <select id="speed"><option value="1">1&times; real time</option><option value="10">10&times;</option><option value="100" selected>100&times;</option><option value="1000">1 000&times;</option><option value="10000">10 000&times;</option><option value="86400">1 day / s</option></select>
+      <button id="bench">Run 24 h now</button>
+    </div>
+    <div class="row"><label style="min-width:130px">Battery (mAh)</label><input type="number" id="cap" value="110" min="10"><span class="note">cell capacity</span></div>
+    <div class="note">Tip: use 1&times; to watch the LEDs live; the display shows for a few real seconds after a wake.</div>
+    <h2 style="margin-top:10px">Automatic daily-life stimuli</h2>
+    <div class="row"><label style="min-width:130px">Wrist raises / h</label><input type="number" id="sRaise" value="12" min="0">
+      <label style="min-width:110px">Button / h</label><input type="number" id="sBtn" value="2" min="0"></div>
+    <div class="row"><label style="min-width:130px">Phone syncs / h</label><input type="number" id="sSync" value="1" min="0">
+      <label style="min-width:110px">Sync length (s)</label><input type="number" id="sDur" value="15" min="1"></div>
+    <label class="note"><input type="checkbox" id="stimOn" checked> enable (random, seeded)</label>
+  </div>
+  <div class="card">
+    <h2>Battery runtime &mdash; no charging</h2>
+    <div class="kpi">
+      <div><span>Projected battery life (this firmware &amp; stimuli)</span><b id="kLife">-</b></div>
+      <div><span>Remaining from now (at average load)</span><b id="kRemain">-</b></div>
+      <div><span>Average load</span><b id="kAvg">-</b></div>
+      <div><span>Load right now</span><b id="kNow">-</b></div>
+    </div>
+    <div id="depl" class="warnbox" hidden></div>
+    <h2 style="margin-top:10px">Runtime if the watch stayed in one state (from the circuit model)</h2>
+    <table id="states"></table>
+    <div id="leakNote" class="warnbox"></div>
+  </div>
+  <div class="card">
+    <h2>Battery current vs. time (log scale)</h2>
+    <canvas id="plot" width="700" height="260"></canvas>
+    <div class="row note" style="gap:10px">
+      <span class="pill" style="background:var(--c-run)">run</span><span class="pill" style="background:var(--c-idle)">idle</span><span class="pill" style="background:var(--c-halt)">halt</span><span class="pill" style="background:var(--c-sleep)">sleep</span><span class="pill" style="background:var(--c-shutdown)">shutdown</span><span class="pill" style="background:var(--c-charge)">charging</span>
+      <span>bar = average, tick = peak</span>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Results</h2>
+    <div class="kpi">
+      <div><span>Virtual time</span><b id="kT">0</b></div><div><span>Battery</span><b id="kBat">-</b></div>
+      <div><span>Charge drawn from battery</span><b id="kUsed">-</b></div><div><span>Charging current now</span><b id="kChg">-</b></div>
+    </div>
+    <h2 style="margin-top:12px">Where the energy goes</h2><div id="bars"></div>
+    <h2 style="margin-top:12px">Time in MCU mode</h2><div id="mbars"></div>
+  </div>
+</section>
+
+<section>
+  <div class="card">
+    <h2>Firmware (JavaScript on a virtual CH592F)</h2>
+    <div class="row"><select id="ex"></select><button id="load" class="pri">Load &amp; run</button></div>
+    <textarea id="code" spellcheck="false"></textarea>
+    <div id="log"></div>
+    <details><summary>Firmware API (hal)</summary><pre>
+Every wait is a yield:
+  const why = yield hal.sleep(ms, mode)  // 'idle'|'halt'|'sleep'|'shutdown'
+      why = 'timer'|'button'|'motion'|'ble'|'charger'. 'shutdown' wakes only on button and RESETS the firmware.
+  yield hal.work(ms, mhz)                // CPU busy; 8 / 16 / 48 MHz picks run current
+hal.time.now()                           // virtual ms
+LEDs (any lit LED forces MCU to at least 'idle': multiplexing needs a clock):
+  hal.led.ring(arr64)       // index i = bearing i*5.625 deg clockwise from 12 o'clock
+  hal.led.digits([m0,m1,m2])// 7-seg masks left-to-right, bit0..6 = a..g
+  hal.led.degree(0|1)  hal.led.status(arr5) // 0 BT, 1 DRONE, 2 BULLET, 3 BATT, 4 A
+  hal.led.bright(0..255)  hal.led.clear()
+IMU LSM6DS3TR-C + mag MMC5603 (I2C; SW3 must be in I2C):
+  hal.accel.config(odrHz, wakeOnMotion, gyroOn)   hal.accel.read() -> {x,y,z} g (x=3 o'clock, y=12, z=out of face)
+  hal.gyro.read() -> {x,y,z} deg/s (needs gyroOn)
+  hal.mag.config(rateHz)  hal.mag.read() -> {x,y,z} uT (one measurement is charged)
+hal.motor.pulse(ms, duty=1)  hal.motor.tick()  hal.button.consume() -> true once per press
+Power: hal.charger.enable(bool)  // CHG_EN: TP4054 only charges while this is high
+       hal.charger.charging()    // CHG_STAT_N low
+       hal.adc.vbat() -> volts   // V_SENSE_EN + VBAT_ADC divider (costs a little)
+       hal.adc.temp() -> deg C   // NTC on NTC_ADC     hal.usb()
+BLE: hal.ble.advertise(ms, dBm)  hal.ble.stop()  hal.ble.connParams(ms, latency)
+     hal.ble.connected  hal.ble.read() -> command | null
+     hal.ble.setChar('battery'|'heading'|'alert', value)   // notifies if the phone subscribed
+hal.battery.percent()  hal.log(str)
+Always yield inside loops, or the page will hang.</pre></details>
+  </div>
+  <div class="card">
+    <h2>Power model assumptions</h2>
+    <p class="note" style="margin:0 0 6px">Values marked (netlist) come from your PCB, (DS) from the datasheets in this project; the rest are typical &mdash; edit, then Reset. Verify with a real measurement.</p>
+    <table id="assump"></table>
+  </div>
+</section>
+</main>
+
+<!-- ================= TAB 2 ================= -->
+<main class="ckt" id="pane2" hidden>
+  <div class="card wide"><h2>Live circuit state &mdash; driven by the firmware running in the first tab</h2>
+    <div class="row"><span class="note">3V3 rail</span><b id="cV3">-</b><span class="note">VBAT</span><b id="cVb">-</b><span class="note">SYS_RAW</span><b id="cVs">-</b>
+      <span class="note">MCU</span><span id="cMode" class="pill">-</span><span class="note">Sim time</span><b id="cT">-</b>
+      <button id="cPause" class="sm">Pause</button><label class="note" style="min-width:0">speed <select id="cSpeed"><option value="1">1&times;</option><option value="10">10&times;</option><option value="100">100&times;</option></select></label></div>
+    <div id="cWarn"></div>
+  </div>
+  <div class="card"><h2>Power path &amp; charger (USB1, D103, D95, Q3, U2, U1, J1)</h2><svg class="flow" id="fl1"></svg></div>
+  <div class="card"><h2>Battery sense &amp; NTC (Q4/Q5, R17-R20, R4/RT1)</h2><svg class="flow" id="fl2"></svg></div>
+  <div class="card"><h2>3V3 rail load tree</h2><div id="tree"></div></div>
+  <div class="card"><h2>Haptics &amp; I2C (U3 &rarr; R12 &rarr; Q2 &rarr; ERM, SW3 &rarr; U4 / U5)</h2><svg class="flow" id="fl3"></svg></div>
+  <div class="card wide"><h2>LED matrix scan (U6/U7/U8 &rarr; Q6-Q15 rows &amp; R22-R31 columns)</h2>
+    <div class="row"><svg id="mx" width="440" height="330" viewBox="0 0 440 330"></svg>
+      <div style="flex:1;min-width:260px"><div id="mxInfo" class="mono" style="white-space:pre"></div><div id="sr" style="margin-top:8px"></div></div></div></div>
+  <div class="card"><h2>MCU U3 (CH592F) pins &mdash; live</h2><div class="scroll"><table id="pins"></table></div></div>
+  <div class="card"><h2>Net explorer (all 92 nets)</h2><input id="netq" placeholder="filter: net name, ref (U3, Q2...)" style="width:100%;margin-bottom:6px"><div class="scroll"><table id="nets"></table></div></div>
+</main>
+
+<script>/*__THREE__*/</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const LEDS = __LEDS__;      // real LED coordinates + matrix row/col from the PCB
+const MESH = __MESH__;      // gzip+base64 tessellated STEP meshes (PCB mm + 6,6)
+const NET  = __NET__;       // netlist from the PCB: nets, parts, pins
+
+/* flat LED table: 0-63 ring, 64-84 segments (digit*7+a..g), 85 degree, 86-90 status */
+const LED=[...LEDS.ring,...LEDS.segs.flat(),LEDS.degree,...LEDS.status];
+const NAMES_ST=['BT','DRONE','BULLET','BATT','A'];
+
+/* ---------- power assumptions ---------- */
+const A = {
+  run8:{v:3200,u:'uA',d:'MCU run 8 MHz, flash (DS)'}, run16:{v:3400,u:'uA',d:'MCU run 16 MHz, flash (DS)'}, run48:{v:12900,u:'uA',d:'MCU run 48 MHz, flash (DS)'},
+  idle:{v:1100,u:'uA',d:'MCU Idle (DS 1.1 mA)'}, halt:{v:180,u:'uA',d:'MCU Halt (DS 180 uA)'}, sleep:{v:2.5,u:'uA',d:'MCU Sleep, RTC+RAM (DS 0.8-2.5 uA)'}, shutdown:{v:0.5,u:'uA',d:'MCU Shutdown (DS 0.3-1.3 uA)'},
+  advC:{v:13.5,u:'uC',d:'BLE adv event charge, 3 ch (assumed)'}, connC:{v:6,u:'uC',d:'BLE conn event charge (assumed)'}, notifC:{v:2,u:'uC',d:'Extra charge per notification (assumed)'},
+  vf:{v:1.85,u:'V',d:'Red LED Vf @ ~3 mA (assumed)'}, rled:{v:470,u:'ohm',d:'LED series R22-R31 (netlist)'}, mux:{v:10,u:'x',d:'Row multiplex ratio, 1/10 duty (netlist: 10 rows)'},
+  hcIdle:{v:3,u:'uA',d:'3x 74HC595 quiescent (assumed)'}, hcAct:{v:450,u:'uA',d:'3x 74HC595 while scanning (assumed)'},
+  imuPD:{v:3,u:'uA',d:'LSM6DS3TR-C power-down (assumed typ.)'}, imuB:{v:4.5,u:'uA',d:'IMU accel base (DS: 9 uA @12.5 Hz, 85 uA @208 Hz)'}, imuHz:{v:0.38,u:'uA/Hz',d:'IMU accel per Hz (fit to DS)'}, gyro:{v:900,u:'uA',d:'IMU gyro on (assumed typ.)'},
+  mag0:{v:1,u:'uA',d:'MMC5603 power-down (DS 1 uA)'}, magC:{v:10,u:'uC',d:'MMC5603 charge per measurement (assumed)'},
+  motor:{v:70,u:'mA',d:'ERM motor current when driven (assumed)'},
+  ldo:{v:1,u:'uA',d:'XC6206 quiescent (DS 1 uA)'}, leak:{v:2,u:'uA',d:'TP4054 BAT leakage, no USB (DS <2 uA)'},
+  rntc:{v:10000,u:'ohm',d:'R4 NTC pull-up to 3V3 (netlist)'}, ntc25:{v:10000,u:'ohm',d:'RT1 NTC @25 C, B=3380 (assumed)'},
+  rprog:{v:20,u:'kohm',d:'TP4054 RPROG = R2+R3 (netlist) -> 50 mA'}, senseC:{v:0.1,u:'uC',d:'One VBAT sense (Q4/Q5 on ~1.4 ms, assumed)'},
+};
+(function(){const t=$('assump');for(const k in A){const tr=document.createElement('tr');
+  tr.innerHTML=`<td>${A[k].d}</td><td style="width:72px"><input type="number" step="any" value="${A[k].v}" data-k="${k}"></td><td style="width:42px" class="note">${A[k].u}</td>`;t.appendChild(tr);}
+  t.addEventListener('change',e=>{const k=e.target.dataset.k;if(k)A[k].v=parseFloat(e.target.value)||0;});})();
+
+/* ---------- state ---------- */
+const COMPS=['mcu','ble','leds','hc595','imu','mag','ntc','pullups','motor','power'];
+const CNAME={mcu:'MCU core',ble:'BLE radio',leds:'LEDs',hc595:'74HC595 x3',imu:'IMU LSM6DS3',mag:'Magnetometer',ntc:'NTC divider R4/RT1',pullups:'Pull-ups (R21,R32..)',motor:'Haptic motor',power:'LDO Iq + leakage'};
+const MODES=['run','idle','halt','sleep','shutdown'];
+const MCOL={run:'--c-run',idle:'--c-idle',halt:'--c-halt',sleep:'--c-sleep',shutdown:'--c-shutdown',charge:'--c-charge'};
+let S, GEN=null, CODE='', RNG=1, bucketLen=1, hist=[], running=true, speed=100, last=0, E=null;
+const world={yaw:0,pitch:0,roll:0,hi:0,usb:false,temp:25,jp1:false,sw3:'i2c'};
+const rnd=()=>{RNG=(RNG*1664525+1013904223)>>>0;return RNG/4294967296;};
+function newState(){
+  return {t:0,mode:'sleep',mhz:16,waiting:false,wakeAt:0,sleepMode:'sleep',pending:null,nextReason:undefined,
+    on:new Uint8Array(91),bright:128,lit:0,accel:{odr:0,wom:false,gyro:false},mag:{rate:0},motorUntil:0,motorDuty:1,btn:false,chgEn:false,senseUntil:-1,
+    ble:{want:false,int:1000,dbm:0,mode:'off',ci:100,lat:0,rx:[],subs:{},chars:{battery:'-',heading:'-',alert:'-'}},
+    Q:Object.fromEntries(COMPS.map(c=>[c,0])),battQ:0,chgQ:0,modeT:Object.fromEntries(MODES.map(m=>[m,0])),
+    soc:1,stim:[],stimTo:0,faulted:false,dead:false,B:{q:0,t:0,pk:0,mt:{}},curI:0,lastA:null,gyro:[0,0,0],lastQ:null};
+}
+function resetPeripherals(){
+  S.on.fill(0);S.lit=0;S.bright=128;S.accel={odr:0,wom:false,gyro:false};S.mag={rate:0};S.motorUntil=0;S.btn=false;S.chgEn=false;
+  Object.assign(S.ble,{want:false,mode:'off',rx:[],subs:{}});S.pending=null;
+}
+const cl=()=>{let n=0;for(let i=0;i<91;i++)n+=S.on[i];S.lit=n;};
+
+/* ---------- electrical model (from the netlist) ---------- */
+const SOC_V=[[0,3.0],[.05,3.3],[.1,3.5],[.2,3.62],[.4,3.72],[.6,3.82],[.8,3.98],[.9,4.08],[1,4.2]];
+function vbatOf(soc){for(let i=1;i<SOC_V.length;i++)if(soc<=SOC_V[i][0]){const a=SOC_V[i-1],b=SOC_V[i];return a[1]+(b[1]-a[1])*(soc-a[0])/(b[0]-a[0]);}return 4.2;}
+const ntcOhm=T=>A.ntc25.v*Math.exp(3380*(1/(T+273.15)-1/298.15));
+const chgMA=soc=>(1000/A.rprog.v)*(soc<.8?1:Math.max(.1,(1-soc)/.2));        // TP4054: IBAT = 1 V / RPROG x 1000, CV taper
+function snap(){return {mode:S.mode,mhz:S.mhz,lit:S.lit,bright:S.bright,ble:S.ble,imu:S.accel,magRate:S.mag.rate,motor:S.t<S.motorUntil?S.motorDuty:0,
+  temp:world.temp,jp1:world.jp1,usb:world.usb,chgEn:S.chgEn,soc:S.soc,vbat:vbatOf(S.soc),sense:S.t<S.senseUntil};}
+function loads(s,v3){        // loads on the 3V3 rail (uA)
+  let m=s.mode;if(s.lit>0&&(m==='sleep'||m==='halt'||m==='shutdown'))m='idle';
+  const mcu=m==='run'?(s.mhz<=8?A.run8.v:s.mhz<=16?A.run16.v:A.run48.v):A[m].v;
+  const txs=s.ble.dbm<=-10?.75:s.ble.dbm>=3?1.4:1;let ble=0;
+  if(s.ble.mode==='adv')ble=A.advC.v*txs/(s.ble.int/1000);else if(s.ble.mode==='conn')ble=A.connC.v*txs/((s.ble.ci/1000)*(1+s.ble.lat));
+  const on=s.lit>0, ion=Math.max(0,(v3-A.vf.v-.1)/A.rled.v)*1e6;               // uA per LED while its row+column are active
+  const leds=s.lit*ion*(s.bright/255)/A.mux.v, hc595=on?A.hcAct.v:A.hcIdle.v;
+  const imu=!s.imu.odr?A.imuPD.v:A.imuB.v+A.imuHz.v*s.imu.odr+(s.imu.gyro?A.gyro.v:0);
+  const mag=A.mag0.v+(s.magRate>0?A.magC.v*s.magRate:0);
+  const ntc=v3/(A.rntc.v+ntcOhm(s.temp))*1e6;                                      // R4 + RT1 divider is permanently on 3V3
+  const pullups=(on?v3/10e3*1e6+v3/100e3*1e6:0)+(s.jp1?v3/10e3*1e6:0);              // R21 (OE_N low), active ROW_G pull-up, R42 via JP1
+  const parts={mcu,ble,leds,hc595,imu,mag,ntc,pullups};
+  return {parts,tot3:Object.values(parts).reduce((a,b)=>a+b,0),ion,duty:1/A.mux.v};
+}
+function elec(s){
+  const vsys=s.usb?4.7:s.vbat-.02;let v3=3.3,L;
+  for(let k=0;k<3;k++){L=loads(s,v3);v3=Math.min(3.3,vsys-L.tot3/1e6*2.5-.02);}       // XC6206 dropout ~2.5 ohm
+  const motor=s.motor*A.motor.v*1000, sysLoad=L.tot3+A.ldo.v, ichg=s.usb&&s.chgEn&&s.soc<.995?chgMA(s.soc)*1000:0;
+  const ibat=s.usb?motor-ichg:sysLoad+A.leak.v+motor;                                // + = discharge
+  const parts={...L.parts,motor,power:A.ldo.v+A.leak.v};
+  return {parts,v3,vsys,vbat:s.vbat,ibat,ichg,sysLoad,motor,ion:L.ion,load:Object.values(parts).reduce((a,b)=>a+b,0),m:s.mode};
+}
+const cap=()=>parseFloat($('cap').value)||110;
+function integrate(dt){
+  if(dt<=0)return;
+  const s=snap();E=elec(s);
+  for(const c of COMPS)S.Q[c]+=E.parts[c]*dt;
+  S.battQ+=E.ibat*dt;S.chgQ+=E.ichg*dt;S.curI=E.load;
+  let m=s.mode;if(s.lit>0&&['sleep','halt','shutdown'].includes(m))m='idle';S.modeT[m]+=dt;
+  S.soc=Math.min(1,Math.max(0,S.soc-E.ibat*dt/(cap()*3.6e6)));
+  if(S.soc<=0&&!s.usb&&!S.dead){S.dead=true;S.tDead=S.t+dt;}
+  const B=S.B,mark=E.ibat<0?'charge':m;let left=dt;
+  while(left>0){
+    const take=Math.min(left,bucketLen-B.t);
+    B.q+=Math.abs(E.ibat)*take;B.t+=take;B.pk=Math.max(B.pk,Math.abs(E.ibat));B.mt[mark]=(B.mt[mark]||0)+take;left-=take;
+    if(B.t>=bucketLen-1e-12){let dm='sleep',bt=-1;for(const k in B.mt)if(B.mt[k]>bt){bt=B.mt[k];dm=k;}
+      hist.push({avg:B.q/B.t,pk:B.pk,mode:dm});if(hist.length>420)hist.shift();B.q=0;B.t=0;B.pk=0;B.mt={};}
+  }
+}
+function advanceTo(t){while(S.t<t-1e-12){let end=t;if(S.motorUntil>S.t&&S.motorUntil<end)end=S.motorUntil;integrate(end-S.t);S.t=end;}}
+
+/* ---------- orientation -> sensors ---------- */
+const DEG=Math.PI/180,AX=new THREE.Vector3(1,0,0),AY=new THREE.Vector3(0,1,0),AZ=new THREE.Vector3(0,0,1);
+function bodyQ(){return new THREE.Quaternion().setFromAxisAngle(AZ,-world.yaw*DEG).multiply(new THREE.Quaternion().setFromAxisAngle(AX,world.pitch*DEG)).multiply(new THREE.Quaternion().setFromAxisAngle(AY,world.roll*DEG));}
+const toBody=v=>v.clone().applyQuaternion(bodyQ().conjugate());
+const EARTH={F:48,inc:50*DEG};
+const accelBody=()=>toBody(AZ);
+function magBody(){const m=toBody(new THREE.Vector3(0,EARTH.F*Math.cos(EARTH.inc),-EARTH.F*Math.sin(EARTH.inc)));m.x+=world.hi;m.y+=world.hi*.5;m.z-=world.hi*.7;return m;}
+const i2cOk=()=>{if(world.sw3==='i2c')return true;log('I2C NACK: SW3 is in DBG position, IMU/mag are disconnected from the MCU',true);return false;};
+
+/* ---------- wake sources / events ---------- */
+const allowed=(mode,why)=>why==='timer'||why==='button'||(mode!=='shutdown'&&(why==='motion'||why==='ble'||why==='charger'));
+function post(why){
+  if(S.waiting&&S.sleepMode==='shutdown'&&why==='button'){log('wake from shutdown: reset');startFirmware();}
+  else if(S.waiting&&allowed(S.sleepMode,why)){S.nextReason=why;S.waiting=false;S.wakeAt=0;}
+  else if(!S.waiting)S.pending=why;
+}
+const evButton=()=>{S.btn=true;post('button');};
+function evMotion(){if(S.accel.wom)post('motion');}
+function evRaise(){if(speed<=10){const p0=world.pitch;world.pitch=p0+55;setTimeout(()=>{world.pitch=p0;},1200);}else evMotion();}
+function evScan(){if(S.ble.mode==='off'){phone('scan: "CheapWatch R2" not found (watch is not advertising)');return;}phone(`scan: found "CheapWatch R2"  RSSI -52 dBm  adv ${S.ble.int} ms  tx ${S.ble.dbm} dBm`);}
+function evConnect(){
+  if(S.ble.mode!=='adv'){phone('connect failed: watch is not advertising');return false;}
+  const d=rnd()*S.ble.int/1000+.003;phone(`connecting... (waits for next adv event, ~${Math.round(d*1000)} ms)`);
+  S.stim.push({t:S.t+d,fn:connectNow});S.stim.sort((a,b)=>a.t-b.t);return true;
+}
+function connectNow(){if(S.ble.mode!=='adv'){phone('connect lost');return;}S.ble.mode='conn';phone(`connected (interval ${S.ble.ci} ms, latency ${S.ble.lat}); services: 180F, FFF0`);post('ble');}
+function evDisc(){if(S.ble.mode!=='conn')return;S.ble.mode=S.ble.want?'adv':'off';S.ble.subs={};phone('disconnected');post('ble');}
+function evWrite(str){if(S.ble.mode!=='conn'){phone('write failed: not connected');return;}S.ble.rx.push(str);phone('> FFF2 write "'+str+'"');post('ble');}
+function evRead(n){if(S.ble.mode!=='conn'){phone('read failed: not connected');return;}phone(`read ${n} = ${S.ble.chars[n]}`);}
+function evSub(n){if(S.ble.mode!=='conn'){phone('subscribe failed: not connected');return;}S.ble.subs[n]=!S.ble.subs[n];phone((S.ble.subs[n]?'subscribed ':'unsubscribed ')+n);}
+function scheduleStim(upto){
+  if(!$('stimOn').checked)return;
+  const from=S.stimTo||S.t,old=S.t;S.t=from;
+  const gen=(rate,fn)=>{if(rate<=0)return;let t=S.t;for(;;){t+=-Math.log(1-rnd())*3600/rate;if(t>upto)break;S.stim.push({t,fn});}};
+  const dur=+$('sDur').value||15;
+  gen(+$('sRaise').value,evRaise);gen(+$('sBtn').value,evButton);
+  gen(+$('sSync').value,()=>{if(evConnect()){const t0=S.t+1;S.stim.push({t:t0+1,fn:()=>evWrite('SYNC')},{t:t0+dur,fn:evDisc});S.stim.sort((a,b)=>a.t-b.t);}});
+  S.t=old;S.stimTo=upto;S.stim.sort((a,b)=>a.t-b.t);
+}
+function fireDue(){while(S.stim.length&&S.stim[0].t<=S.t+1e-9)S.stim.shift().fn();}
+
+/* ---------- HAL ---------- */
+const hal={
+  sleep:(ms,mode='sleep')=>({sleep:ms,mode}),work:(ms,mhz=16)=>({work:ms,mhz}),time:{now:()=>S.t*1000},
+  led:{ring:a=>{for(let i=0;i<64;i++)S.on[i]=a[i]?1:0;cl();},digits:m=>{for(let d=0;d<3;d++)for(let s=0;s<7;s++)S.on[64+d*7+s]=((m[d]||0)>>s)&1;cl();},
+    degree:b=>{S.on[85]=b?1:0;cl();},status:a=>{for(let i=0;i<5;i++)S.on[86+i]=a[i]?1:0;cl();},
+    bright:n=>{S.bright=Math.max(0,Math.min(255,n|0));},clear:()=>{S.on.fill(0);cl();}},
+  accel:{config:(odr,wom,gyro)=>{S.accel={odr:odr||0,wom:!!wom,gyro:!!gyro};if(wom)S.lastA=accelBody();},
+    read:()=>{if(!i2cOk())return {x:0,y:0,z:0};if(!S.accel.odr){log('accel.read() while the IMU is powered down',true);return {x:0,y:0,z:0};}
+      const a=accelBody();return {x:a.x+(rnd()-.5)*.006,y:a.y+(rnd()-.5)*.006,z:a.z+(rnd()-.5)*.006};}},
+  gyro:{read:()=>{if(!i2cOk()||!S.accel.gyro){if(!S.accel.gyro)log('gyro.read() but gyro is off (accel.config third arg)',true);return {x:0,y:0,z:0};}
+    return {x:S.gyro[0]+(rnd()-.5)*.4,y:S.gyro[1]+(rnd()-.5)*.4,z:S.gyro[2]+(rnd()-.5)*.4};}},
+  mag:{config:r=>{S.mag.rate=r||0;},
+    read:()=>{if(!i2cOk())return {x:0,y:0,z:0};if(!S.mag.rate)S.Q.mag+=A.magC.v;const m=magBody();return {x:m.x+(rnd()-.5)*.6,y:m.y+(rnd()-.5)*.6,z:m.z+(rnd()-.5)*.6};}},
+  motor:{pulse:(ms,duty=1)=>{S.motorDuty=duty;S.motorUntil=Math.max(S.motorUntil,S.t)+ms/1000;},tick:()=>hal.motor.pulse(12,.8)},
+  button:{consume:()=>{const b=S.btn;S.btn=false;return b;}},
+  charger:{enable:b=>{S.chgEn=!!b;},charging:()=>E?E.ichg>0:false},
+  adc:{vbat:()=>{S.Q.power+=A.senseC.v;S.senseUntil=S.t+1.5;return +(vbatOf(S.soc)+(rnd()-.5)*.01).toFixed(3);},
+       temp:()=>+(world.temp+(rnd()-.5)*.3).toFixed(1)},
+  usb:()=>world.usb,
+  ble:{advertise:(i,d)=>{S.ble.want=true;S.ble.int=Math.max(20,i||1000);S.ble.dbm=d||0;if(S.ble.mode!=='conn')S.ble.mode='adv';},
+    stop:()=>{S.ble.want=false;if(S.ble.mode==='adv')S.ble.mode='off';},connParams:(i,l)=>{S.ble.ci=Math.max(7.5,i||100);S.ble.lat=l||0;},
+    get connected(){return S.ble.mode==='conn';},read:()=>S.ble.rx.length?S.ble.rx.shift():null,
+    setChar:(n,v)=>{if(S.ble.chars[n]===v)return;S.ble.chars[n]=v;if(S.ble.mode==='conn'&&S.ble.subs[n]){S.Q.ble+=A.notifC.v;phone(`< notify ${n} = ${v}`);}}},
+  battery:{voltage:()=>vbatOf(S.soc),percent:()=>Math.round(S.soc*100)},log:s=>log(String(s))
+};
+
+/* ---------- scheduler ---------- */
+function startFirmware(){resetPeripherals();S.mode='run';S.waiting=false;S.nextReason=undefined;S.faulted=false;
+  try{GEN=new Function('hal','return (function*(){'+CODE+'\n})()')(hal);}catch(e){fault(e);}}
+function fault(e){S.faulted=true;S.waiting=true;S.wakeAt=Infinity;S.mode='halt';log('FIRMWARE ERROR: '+e.message,true);}
+function resume(){
+  const reason=S.nextReason;S.nextReason=undefined;let r;
+  try{r=GEN.next(reason);}catch(e){fault(e);return;}
+  if(r.done){S.waiting=true;S.wakeAt=Infinity;S.sleepMode='halt';S.mode='halt';log('firmware returned (CPU halted)');return;}
+  const d=r.value||{};
+  if(d.work!=null){S.mode='run';S.mhz=d.mhz||16;advanceTo(S.t+Math.max(d.work,.001)/1000);}
+  else if(d.sleep!=null){
+    S.mode=MODES.includes(d.mode)&&d.mode!=='run'?d.mode:'sleep';S.sleepMode=S.mode;
+    if(S.pending&&allowed(S.sleepMode,S.pending)){S.nextReason=S.pending;S.pending=null;return;}
+    S.pending=null;S.waiting=true;S.wakeAt=S.t+Math.max(d.sleep,.001)/1000;
+  }else fault(new Error('firmware must yield hal.sleep() or hal.work()'));
+}
+function runUntil(target,maxIter=60000){
+  let it=0;
+  while(S.t<target-1e-12&&it++<maxIter){
+    if(S.dead){if(!S.deadLogged){S.deadLogged=true;log('BATTERY EMPTY (protection cut-off) after '+fmtT(S.tDead),true);running=false;$('run').textContent='Resume';}return true;}
+    if(!S.waiting){resume();fireDue();continue;}
+    const nextStim=S.stim.length?S.stim[0].t:Infinity,nextMotor=S.motorUntil>S.t?S.motorUntil:Infinity;
+    advanceTo(Math.min(S.wakeAt,nextStim,nextMotor,target));fireDue();
+    if(S.waiting&&S.t>=S.wakeAt-1e-12&&S.wakeAt!==Infinity){S.waiting=false;S.nextReason='timer';}
+  }
+  return it<maxIter;
+}
+
+/* ---------- helpers ---------- */
+function log(s,err){const d=$('log');const l=document.createElement('div');if(err)l.className='err';l.textContent=(S?S.t.toFixed(2)+'s ':'')+s;d.appendChild(l);while(d.children.length>200)d.removeChild(d.firstChild);d.scrollTop=1e9;}
+function phone(s){const d=$('phlog');d.textContent+=(S.t.toFixed(2)+'s '+s)+'\n';d.scrollTop=1e9;}
+const fmtI=u=>{const a=Math.abs(u),s=u<0?'-':'';return s+(a>=1000?(a/1000).toFixed(2)+' mA':a>=10?a.toFixed(0)+' µA':a.toFixed(2)+' µA');};
+const fmtT=s=>!isFinite(s)?'∞':s<120?s.toFixed(1)+' s':s<7200?(s/60).toFixed(1)+' min':s<172800?(s/3600).toFixed(1)+' h':(s/86400).toFixed(1)+' d';
+const fmtV=v=>v.toFixed(2)+' V';
+
+/* ---------- 2D face view ---------- */
+const NS='http://www.w3.org/2000/svg';const faceEls=[];
+(function(){
+  const s=$('face');const mk=(n,a,p=s)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e;};
+  mk('circle',{cx:19,cy:19,r:19.4,fill:'none',stroke:'var(--line)','stroke-width':.3});
+  LED.forEach(l=>faceEls.push(mk('rect',{x:-.8,y:-.4,width:1.6,height:.8,rx:.15,fill:'var(--off)',transform:`translate(${l.x} ${38-l.y}) rotate(${-l.rot})`})));
+  const t=mk('text',{x:19,y:3.4,'text-anchor':'middle','font-size':1.5});t.textContent='12 o’clock';
+  LEDS.status.forEach((l,i)=>{const t=mk('text',{x:l.x,y:38-l.y+2.3,'text-anchor':'middle','font-size':1.3});t.textContent=NAMES_ST[i];});
+})();
+
+/* ---------- 3D scene ---------- */
+let R3=null,S3,cam,ctl,watchG,led3=[],glowTex,meshes={};
+const COL={Housing_bottom:0x26262b,Cover_light_shield:0xd01818,Cradle_plastic:0xe9e5cc,LIR2032_cell:0xaab0c0,ERM_motor_0720:0xd89a00,PCB_envelope:0x0e7d2e,PCBA_top_parts:0x2a2a30,PCBA_bottom_parts:0x6a6a78,Faceplate_black:0x111114,Clear_lens:0xaaccff};
+const ENCL=['Housing_bottom','Cover_light_shield','Faceplate_black','Clear_lens'];
+const unz=async b=>new Response(new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+function label(txt,col){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle=col;g.font='bold 44px system-ui';g.textAlign='center';g.fillText(txt,32,48);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));sp.scale.set(7,7,1);return sp;}
+async function init3D(){
+  try{R3=new THREE.WebGLRenderer({canvas:$('view'),antialias:true});}catch(e){$('v3msg').textContent='WebGL unavailable - use the face view';R3=null;return;}
+  S3=new THREE.Scene();cam=new THREE.PerspectiveCamera(32,1,1,500);cam.up.set(0,0,1);
+  ctl=new THREE.OrbitControls(cam,R3.domElement);S3.add(new THREE.HemisphereLight(0xffffff,0x8890a0,.8));
+  const L1=new THREE.DirectionalLight(0xffffff,.8);L1.position.set(-30,-40,80);S3.add(L1);
+  watchG=new THREE.Group();S3.add(watchG);
+  const grid=new THREE.GridHelper(80,16,0x556070,0x2c3440);grid.rotation.x=Math.PI/2;grid.position.z=-22;S3.add(grid);
+  S3.add(new THREE.ArrowHelper(new THREE.Vector3(0,1,0),new THREE.Vector3(0,-5,-22),34,0xff4040,6,4));
+  const n=label('N','#ff6060');n.position.set(0,34,-22);S3.add(n);const e=label('E','#8899aa');e.position.set(30,0,-22);S3.add(e);
+  const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);
+  gr.addColorStop(0,'rgba(255,90,70,1)');gr.addColorStop(.35,'rgba(255,40,30,.45)');gr.addColorStop(1,'rgba(255,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);glowTex=new THREE.CanvasTexture(c);
+  camReset();size();addEventListener('resize',size);$('v3msg').textContent='loading model...';
+  const meta=JSON.parse(new TextDecoder().decode(await unz(MESH.meta))),V=new Float32Array(await unz(MESH.v)),I=new Uint32Array(await unz(MESH.i));
+  for(const [nm,m] of Object.entries(meta)){
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(V.subarray(m.v0*3,(m.v0+m.vn)*3),3));
+    geo.setIndex(new THREE.BufferAttribute(I.slice(m.i0,m.i0+m.in),1));geo.computeVertexNormals();
+    const mat=new THREE.MeshStandardMaterial({color:COL[nm]??0x888888,roughness:.55,metalness:/^(LIR|ERM)/.test(nm)?.5:.1,side:THREE.DoubleSide,flatShading:true});
+    if(nm==='Clear_lens'){mat.transparent=true;mat.opacity=.25;mat.depthWrite=false;}
+    const me=new THREE.Mesh(geo,mat);me.position.set(-25,-25,-7);me.userData.p0=me.position.clone();me.visible=!ENCL.includes(nm);watchG.add(me);meshes[nm]=me;
+  }
+  const bx=new THREE.BoxGeometry(1.6,.8,.25);
+  LED.forEach(l=>{
+    const box=new THREE.Mesh(bx,new THREE.MeshBasicMaterial({color:0xff4a3a}));box.position.set(l.x-19,l.y-19,1.25);box.rotation.z=l.rot*DEG;box.visible=false;watchG.add(box);
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));sp.scale.set(3.6,3.6,1);sp.position.set(l.x-19,l.y-19,1.7);sp.visible=false;watchG.add(sp);
+    led3.push({box,sp});
+  });
+  $('v3msg').textContent='';
+  $('encl').onchange=e=>ENCL.forEach(n=>{if(meshes[n])meshes[n].visible=e.target.checked;});
+  const cv=R3.domElement;let drag=null;
+  cv.addEventListener('pointerdown',e=>{ctl.enabled=!$('dragw').checked;if($('dragw').checked){drag={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);}});
+  cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag={x:e.clientX,y:e.clientY};
+    if(e.shiftKey)world.roll=wrap180(world.roll+dx*.5);else{world.yaw=(world.yaw+dx*.5+360)%360;world.pitch=wrap180(world.pitch+dy*.5);}});
+  cv.addEventListener('pointerup',()=>{drag=null;});
+}
+const wrap180=a=>((a+540)%360)-180;
+function camReset(){if(!cam)return;cam.position.set(0,-48,52);ctl.target.set(0,0,0);ctl.update();}
+function size(){if(!R3)return;const c=$('view');R3.setSize(c.clientWidth,c.clientHeight,false);cam.aspect=c.clientWidth/c.clientHeight;cam.updateProjectionMatrix();}
+function draw3D(){
+  if(!R3||$('pane1').hidden)return;watchG.quaternion.copy(bodyQ());
+  const k=.35+.65*S.bright/255;led3.forEach((o,i)=>{const on=S.on[i]===1;o.box.visible=on;o.sp.visible=on;if(on)o.sp.material.opacity=k;});
+  const sh=S.t<S.motorUntil,m=meshes.ERM_motor_0720;                              // ERM shake
+  if(m){const j=sh?.35:0,t=performance.now();m.position.set(-25+Math.sin(t*.09)*j,-25+Math.cos(t*.11)*j,-7);}
+  watchG.position.set(sh?Math.sin(performance.now()*.08)*.12:0,sh?Math.cos(performance.now()*.1)*.12:0,0);
+  R3.render(S3,cam);
+}
+
+/* ---------- 7-seg decode ---------- */
+const SEGFONT={0x3F:'0',0x06:'1',0x5B:'2',0x4F:'3',0x66:'4',0x6D:'5',0x7D:'6',0x07:'7',0x7F:'8',0x6F:'9',0:' '};
+function decodeDisplay(){let s='';for(let d=0;d<3;d++){let m=0;for(let k=0;k<7;k++)m|=S.on[64+d*7+k]<<k;s+=SEGFONT[m]??'?';}return s;}
+const ringBearings=()=>{const r=[];for(let i=0;i<64;i++)if(S.on[i])r.push(LEDS.ring[i].bearing);return r;};
+
+/* ---------- tab 1 panels ---------- */
+function drawFace(){
+  faceEls.forEach((e,i)=>{const on=S.on[i];e.setAttribute('fill',on?'var(--led)':'var(--off)');e.setAttribute('opacity',on?.4+.6*S.bright/255:1);});
+  const rb=ringBearings(),a=accelBody(),m=magBody();
+  $('readout').textContent=
+`true azimuth   ${world.yaw.toFixed(0).padStart(3)}°   (north needle should sit at ${((360-world.yaw)%360).toFixed(0)}° on the face)
+digits show    ${decodeDisplay()}°
+ring LED(s) at ${rb.length?rb.map(b=>b.toFixed(1)+'°').join(', '):'off'}
+accel (g)      ${a.x.toFixed(2)} ${a.y.toFixed(2)} ${a.z.toFixed(2)}
+mag  (µT)     ${m.x.toFixed(1)} ${m.y.toFixed(1)} ${m.z.toFixed(1)}
+status LEDs    ${NAMES_ST.map((n,i)=>(S.on[86+i]?'['+n+']':' '+n.toLowerCase()+' ')).join(' ')}`;}
+function drawPlot(){
+  const cv=$('plot'),g=cv.getContext('2d'),W=cv.width,H=cv.height,css=getComputedStyle(document.documentElement);g.clearRect(0,0,W,H);
+  const lo=-1,hi=5,Y=v=>H-18-(Math.log10(Math.max(v,.1))-lo)/(hi-lo)*(H-26);
+  g.font='11px system-ui';g.fillStyle=css.getPropertyValue('--mut');g.strokeStyle=css.getPropertyValue('--line');
+  [[.1,'0.1 µA'],[1,'1 µA'],[10,'10 µA'],[100,'100 µA'],[1e3,'1 mA'],[1e4,'10 mA'],[1e5,'100 mA']].forEach(([v,l])=>{const y=Y(v);g.beginPath();g.moveTo(52,y);g.lineTo(W,y);g.stroke();g.fillText(l,2,y+4);});
+  const n=hist.length,bw=(W-56)/420;
+  hist.forEach((h,i)=>{const x=56+(420-n+i)*bw,y=Y(h.avg);g.fillStyle=css.getPropertyValue(MCOL[h.mode]);g.fillRect(x,y,Math.max(bw-.5,1),H-18-y);g.fillStyle=css.getPropertyValue('--tx');g.fillRect(x,Y(h.pk),Math.max(bw-.5,1),1.5);});
+  g.fillStyle=css.getPropertyValue('--mut');g.fillText('bucket = '+fmtT(bucketLen)+'   ← older | newer →',60,H-4);
+}
+/* hypothetical states -> runtime table */
+const STATES=[
+ ['Shutdown (ship mode)',{mode:'shutdown',lit:0,ble:{mode:'off'},imu:{odr:0},magRate:0}],
+ ['Standby: sleep, BLE adv 1 s, IMU wake-on-motion 26 Hz',{mode:'sleep',lit:0,ble:{mode:'adv',int:1000,dbm:0},imu:{odr:26},magRate:0}],
+ ['Standby, deep: BLE adv 2 s, IMU 12.5 Hz',{mode:'sleep',lit:0,ble:{mode:'adv',int:2000,dbm:-20},imu:{odr:12.5},magRate:0}],
+ ['Phone connected (100 ms, latency 4), display off',{mode:'sleep',lit:0,ble:{mode:'conn',ci:100,lat:4,dbm:0},imu:{odr:26},magRate:0}],
+ ['Compass displayed (~22 LEDs, mag 10 Hz)',{mode:'idle',lit:22,bright:160,ble:{mode:'adv',int:1000,dbm:0},imu:{odr:26},magRate:10}],
+ ['Haptic motor running',{mode:'sleep',lit:0,ble:{mode:'adv',int:1000,dbm:0},imu:{odr:26},magRate:0,motor:1}],
+];
+function stateRows(){
+  return STATES.map(([n,o])=>{const s={mode:'sleep',mhz:16,lit:0,bright:160,ble:{mode:'off',int:1000,dbm:0,ci:100,lat:0},imu:{odr:0},magRate:0,motor:0,temp:world.temp,jp1:world.jp1,usb:false,chgEn:false,soc:.5,vbat:3.8,...o};
+    const e=elec(s);return [n,e.ibat,e.parts.ntc];});
+}
+function drawRuntime(){
+  const rows=stateRows();
+  $('states').innerHTML='<tr><th>State</th><th>Battery current</th><th>Runtime</th></tr>'+rows.map(([n,i])=>`<tr><td>${n}</td><td class="mono">${fmtI(i)}</td><td class="mono">${fmtT(cap()*3.6e6/i)}</td></tr>`).join('');
+  const sb=rows[1],ntc=sb[2];
+  $('leakNote').innerHTML=`<b>Always-on leakage found in the netlist:</b> R4 (10k to 3V3) + RT1 (NTC) is a permanent divider on the 3V3 rail: <b>${fmtI(ntc)}</b> at ${world.temp}°C = <b>${(ntc/sb[1]*100).toFixed(0)}%</b> of the standby current. There is no switch on this divider.${world.jp1?' JP1 closed adds another 330 µA through R42.':''} Gating the divider from a GPIO (or using a larger R4/NTC) would extend standby runtime to about ${fmtT(cap()*3.6e6/(sb[1]-ntc))}.`;
+}
+function drawResults(){
+  const totQ=COMPS.reduce((a,c)=>a+S.Q[c],0),avg=S.t>0?totQ/S.t:0,live=S.t>5;
+  $('kT').textContent=fmtT(S.t);$('kAvg').textContent=live?fmtI(avg):'-';$('kNow').textContent=fmtI(S.curI);
+  $('kLife').textContent=live&&avg>0?fmtT(cap()*3.6e6/avg):'-';
+  $('kRemain').textContent=live&&avg>0?fmtT(S.soc*cap()*3.6e6/avg):'-';
+  $('kUsed').textContent=(S.battQ/3.6e6).toFixed(3)+' mAh';$('kBat').textContent=vbatOf(S.soc).toFixed(2)+' V · '+Math.round(S.soc*100)+'%';
+  $('kChg').textContent=E&&E.ichg>0?fmtI(E.ichg):(world.usb?(S.chgEn?'full / none':'off (CHG_EN low)'):'-');
+  const d=$('depl');d.hidden=!S.dead;if(S.dead)d.textContent='Battery depleted at '+fmtT(S.tDead)+' of simulated use (no charging). The protected cell cut off at 3.0 V.';
+  $('bars').innerHTML=COMPS.map(c=>{const p=totQ>0?S.Q[c]/totQ:0;return `<div class="bar"><span>${CNAME[c]}</span><i style="width:${p*62}%"></i><span>${(p*100).toFixed(1)}%</span></div>`;}).join('');
+  const mt=MODES.reduce((a,m)=>a+S.modeT[m],0)||1;
+  $('mbars').innerHTML=MODES.map(m=>{const p=S.modeT[m]/mt;return `<div class="bar"><span>${m}</span><i style="width:${p*62}%;background:var(${MCOL[m]})"></i><span>${(p*100).toFixed(2)}%</span></div>`;}).join('');
+  const eff=S.lit>0&&['sleep','halt','shutdown'].includes(S.mode)?'idle':S.mode,p=$('modePill');p.textContent=eff;p.style.background='var('+MCOL[eff]+')';
+  $('bleState').textContent=S.ble.mode==='adv'?'advertising '+S.ble.int+' ms':S.ble.mode==='conn'?'connected ('+S.ble.ci+' ms)':'off';
+  $('motorState').textContent=S.t<S.motorUntil?'ON':'off';
+  for(const n of ['battery','heading','alert']){$('gv_'+n).textContent=S.ble.chars[n];$('gs_'+n).textContent=S.ble.subs[n]?'ON':'off';}
+}
+function syncSliders(){$('yaw').value=world.yaw;$('pit').value=world.pitch;$('rol').value=world.roll;
+  $('yawv').textContent=Math.round(world.yaw)+'°';$('pitv').textContent=Math.round(world.pitch)+'°';$('rolv').textContent=Math.round(world.roll)+'°';$('hiv').textContent=world.hi+' µT';$('tempv').textContent=world.temp+' °C';}
+
+/* ---------- examples ---------- */
+const LIB=`// --- helpers shared by the examples -------------------------------------------
+const FONT=[0x3F,0x06,0x5B,0x4F,0x66,0x6D,0x7D,0x07,0x7F,0x6F];   // bit0..6 = segments a..g
+const D2R=Math.PI/180;
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const unit=v=>{const n=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/n,v[1]/n,v[2]/n];};
+// Tilt-compensated azimuth of the 12 o'clock edge: up = accel, east = mag x up, north = up x east
+function azimuthOf(a,m){
+  const up=unit(a), east=unit(cross(m,up)), north=cross(up,east);
+  return (Math.atan2(east[1],north[1])/D2R+360)%360;
+}
+// Steady readings: low-pass the raw vectors (EMA), then add hysteresis so digits/ring never jitter
+let fa=null, fm=null, shown=-1;
+const angDiff=(a,b)=>Math.abs(((a-b+540)%360)-180);
+function readAzimuth(){
+  const a=hal.accel.read(), m=hal.mag.read(), A3=[a.x,a.y,a.z], M3=[m.x,m.y,m.z];
+  if(!fa){fa=A3;fm=M3;} else {fa=fa.map((v,i)=>v+0.25*(A3[i]-v)); fm=fm.map((v,i)=>v+0.25*(M3[i]-v));}
+  const h=azimuthOf(fa,fm);
+  if(shown<0||angDiff(h,shown)>1.5) shown=h;        // only move the display for a real change (> 1.5 deg)
+  return {h:shown, a:A3};
+}
+function resetFilter(){fa=null;fm=null;shown=-1;}
+// ring LED = north needle (mode 0) or heading marker (mode 1); 3 digits = azimuth; degree on
+function show(h,mode,st){
+  const n=Math.round(h)%360, idx=Math.round((mode?h:360-h)/5.625)%64, ring=Array(64).fill(0);ring[idx]=1;
+  hal.led.ring(ring);
+  hal.led.digits([n>=100?FONT[Math.floor(n/100)]:0, n>=10?FONT[Math.floor(n/10)%10]:0, FONT[n%10]]);
+  hal.led.degree(1);hal.led.status(st);hal.led.bright(160);
+}
+// -------------------------------------------------------------------------------
+`;
+const EX={
+'Compass + BLE + haptics (full demo)':LIB+`// Status LEDs: 0 BT, 1 DRONE, 2 BULLET, 3 BATT (<20% solid, blinks while charging), 4 A (=heading-marker mode)
+// Display is ON while the watch moves, button/alerts hold it; it turns OFF after IDLE_MS without movement.
+// Any movement wakes it again (IMU wake-on-motion). After DEEP_MS of stillness the IMU drops to 12.5 Hz.
+// Phone commands: DRONE, BULLET, MODE, VIBRATE, TICK.   Button: tick; press while shown = toggle mode (double tick).
+const IDLE_MS=6000, DEEP_MS=120000, MOVE_G=0.06;
+hal.charger.enable(true);                 // CHG_EN high -> TP4054 gets its 20k PROG resistor (50 mA). Without this it never charges.
+hal.accel.config(26,true,false); hal.mag.config(0);
+hal.ble.advertise(1000,0); hal.ble.connParams(100,4);
+let lastMove=0, holdUntil=0, mode=0, droneUntil=0, bulletUntil=0, prevA=null;
+const hold=ms=>{holdUntil=Math.max(holdUntil,hal.time.now()+ms);};
+while(true){
+  const now=hal.time.now(); let c;
+  while((c=hal.ble.read())!==null){
+    if(c==='DRONE'){droneUntil=now+4000;hal.motor.pulse(200);hold(5000);hal.ble.setChar('alert','DRONE');}
+    else if(c==='BULLET'){bulletUntil=now+5000;hal.motor.pulse(500);hold(6000);hal.ble.setChar('alert','BULLET');}
+    else if(c==='MODE'){mode^=1;hold(5000);}
+    else if(c==='VIBRATE'){hal.motor.pulse(400);}
+    else if(c==='TICK'){hal.motor.tick();}
+  }
+  const awake=(now-lastMove<IDLE_MS)||(now<holdUntil);
+  if(hal.button.consume()){
+    if(awake){ mode^=1; hal.motor.tick(); yield hal.sleep(40,'idle'); hal.motor.tick(); }  // double tick = mode changed
+    else hal.motor.tick();                                                                 // single tick = wake
+    lastMove=now; hold(5000);
+  }
+  if(hal.ble.connected) hal.ble.setChar('battery',hal.battery.percent());
+  if(awake){
+    const r=readAzimuth();
+    if(prevA && Math.hypot(r.a[0]-prevA[0],r.a[1]-prevA[1],r.a[2]-prevA[2])>MOVE_G) lastMove=now;   // still moving -> keep display on
+    prevA=r.a;
+    const blink=Math.floor(now/500)%2, chg=hal.charger.charging();
+    show(r.h,mode,[hal.ble.connected?1:blink, now<droneUntil?blink:0, now<bulletUntil?1:0, chg?blink:(hal.battery.percent()<20?1:0), mode]);
+    if(hal.ble.connected) hal.ble.setChar('heading',Math.round(r.h)%360);
+    yield hal.work(0.8,16);
+    yield hal.sleep(100,'idle');                         // 10 Hz refresh
+  } else {
+    hal.led.clear(); resetFilter(); prevA=null;
+    hal.accel.config(now-lastMove>DEEP_MS?12.5:26,true,false);
+    const why=yield hal.sleep(30000,'sleep');
+    if(why==='motion'){lastMove=hal.time.now();}        // wake-on-motion from the IMU (INT1 -> ACCEL_INT)
+  }
+}`,
+'Always-on compass (power baseline)':LIB+`// Never sleeps: display + magnetometer measured 10x per second. Shows what "always on" costs.
+hal.accel.config(26,false,false); hal.mag.config(0); hal.ble.advertise(1000,0);
+while(true){
+  const r=readAzimuth();
+  show(r.h,0,[Math.floor(hal.time.now()/500)%2,0,0,0,0]);
+  yield hal.work(0.8,16);
+  yield hal.sleep(100,'idle');
+}`,
+'Ship mode (shutdown until button)':`// Shutdown (~0.5 uA + leakage) until the button is pressed. Wake = reset, like the real CH592F.
+hal.led.status([1,1,1,1,1]); hal.led.bright(100);
+hal.motor.tick();
+yield hal.sleep(300,'idle');
+hal.led.clear();
+hal.ble.advertise(500,0);
+yield hal.sleep(20000,'sleep');
+hal.ble.stop();
+yield hal.sleep(1e9,'shutdown');`
+};
+for(const k in EX){const o=document.createElement('option');o.textContent=k;$('ex').appendChild(o);}
+$('code').value=EX[$('ex').value];$('ex').onchange=()=>{$('code').value=EX[$('ex').value];};
+$('gatt').innerHTML=[['battery','0x2A19 Battery level'],['heading','0xFFF1 Azimuth (deg)'],['alert','0xFFF3 Alert']].map(([n,l])=>
+  `<tr><td>${l}</td><td class="mono" id="gv_${n}">-</td><td><button class="sm" data-r="${n}">Read</button></td><td><button class="sm" data-s="${n}">Notify: <span id="gs_${n}">off</span></button></td></tr>`).join('');
+$('gatt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.r)evRead(b.dataset.r);if(b.dataset.s)evSub(b.dataset.s);});
+document.querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>evWrite(b.dataset.cmd));
+
+/* ================= TAB 2: circuit ================= */
+/* generic live net values (what a multimeter / scope would show) */
+const mcuOn=()=>S.lit>0;
+const NV={
+  '3V3':()=>fmtV(E.v3),'GND':()=>'0 V','VBAT':()=>fmtV(E.vbat),'SYS_RAW':()=>fmtV(E.vsys),'5V_IN':()=>world.usb?'4.70 V':'0 V','USB_VBUS':()=>world.usb?'5.00 V':'0 V',
+  'VBAT_SW_GATE':()=>S.t<S.senseUntil?'~0 V (Q4 on)':fmtV(E.vbat)+' (Q4 off)','VBAT_SW':()=>S.t<S.senseUntil?fmtV(E.vbat):'0 V (off)','V_SENSE_EN':()=>S.t<S.senseUntil?'1':'0',
+  'VBAT_ADC':()=>S.t<S.senseUntil?(E.vbat*10/110).toFixed(3)+' V':'0 V','NTC_ADC':()=>(E.v3*ntcOhm(world.temp)/(A.rntc.v+ntcOhm(world.temp))).toFixed(3)+' V',
+  'CHG_EN':()=>S.chgEn?'1 (charge allowed)':'0','CHG_PROG':()=>E.ichg>0?'1.00 V':'-','PROG_SWITCH':()=>S.chgEn?'0 V (Q1 on)':'open','PROG_MID':()=>E.ichg>0?'0.50 V':'-',
+  'CHG_STAT_N':()=>E.ichg>0?'0 (charging)':'1',
+  'LED_DATA':()=>mcuOn()?'bit-banged':'0','LED_CLK':()=>mcuOn()?'shift clock':'0','LED_LATCH':()=>mcuOn()?'row latch':'0','LED_OE_N':()=>mcuOn()?'0 (outputs on)':'1 (off)',
+  'SHIFT_1':()=>mcuOn()?'U6 QH→U7 SER':'-','SHIFT_2':()=>mcuOn()?'U7 QH→U8 SER':'-',
+  'ACCEL_INT':()=>S.accel.wom?'armed (INT1)':'idle','I2C_SCL':()=>world.sw3==='i2c'?'pulled up':'cut by SW3','I2C_SDA':()=>world.sw3==='i2c'?'pulled up':'cut by SW3',
+  'MCU_SCL_TCK':()=>world.sw3==='i2c'?'→ I2C':'→ DBG','MCU_SDA_TIO':()=>world.sw3==='i2c'?'→ I2C':'→ DBG',
+  'ERM_PWM':()=>S.t<S.motorUntil?'PWM '+Math.round(S.motorDuty*100)+'%':'0','ERM_GATE':()=>S.t<S.motorUntil?'driven':'0 V','MOTOR_NEG':()=>S.t<S.motorUntil?'~0.1 V (Q2 on)':fmtV(E.vbat),
+  'BUTTON_BOOT_N':()=>S.btn?'0 (pressed)':'3V3 (pull-up R6)','RESET_N':()=>'3V3 (pull-up R7)','BUILD_ID':()=>world.jp1?'0 (JP1 closed)':'3V3 (R42)',
+  'VDCID':()=>'1.2 V core (DC-DC)','VSW':()=>'DC-DC switch node','VINTA':()=>'analog LDO','XTAL_IN':()=>'32 MHz','XTAL_OUT':()=>'32 MHz','RF':()=>S.ble.mode==='off'?'idle':'2.4 GHz bursts',
+  'USB_DP':()=>world.usb?'USB D+':'0','USB_DM':()=>world.usb?'USB D-':'0','CC1':()=>world.usb?'5.1k Rd':'0','CC2':()=>world.usb?'open':'0',
+  'DOCK_5V':()=>'0 V (no dock)','COIL_A':()=>'0 V','COIL_B':()=>'0 V','PIEZO_A':()=>'0','PIEZO_B':()=>'0','PIEZO_PLUS':()=>'0','PIEZO_MINUS':()=>'0','DBG_TIO':()=>'SBU (debug)','DBG_TCK':()=>'SBU (debug)','PROG_SWITCH ':()=>'',
+};
+function netVal(n){
+  if(NV[n])return NV[n]();
+  let m;
+  if((m=/^SINK(\d)$/.exec(n)))return mcuOn()?'scan (low = on)':'3V3 (off)';
+  if((m=/^ROW_G(\d)$/.exec(n)))return mcuOn()?'scan (low = row on)':'3V3 (off)';
+  if((m=/^LR(\d)$/.exec(n)))return mcuOn()?'3V3 when row on':'0 V';
+  if((m=/^LC(\d)$/.exec(n)))return mcuOn()?'~'+(E.v3>A.vf.v?(A.vf.v).toFixed(1):'0')+' V when on':'~3V3';
+  return '-';
+}
+/* ---- flow diagrams ---- */
+function Flow(id,W,H,nodes,edges){
+  const svg=$(id);svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const mk=(n,a,p=svg)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e;};
+  const N={};nodes.forEach(n=>N[n.id]=n);
+  const pt=(n,s)=>s==='r'?[n.x+n.w,n.y+n.h/2]:s==='l'?[n.x,n.y+n.h/2]:s==='t'?[n.x+n.w/2,n.y]:[n.x+n.w/2,n.y+n.h];
+  edges.forEach(e=>{const a=pt(N[e.a],e.as),b=pt(N[e.b],e.bs);e.el=mk('line',{class:'e',x1:a[0],y1:a[1],x2:b[0],y2:b[1]});
+    e.tx=mk('text',{class:'el',x:(a[0]+b[0])/2,y:(a[1]+b[1])/2-4,'text-anchor':'middle'});});
+  nodes.forEach(n=>{n.r=mk('rect',{class:'n',x:n.x,y:n.y,width:n.w,height:n.h});
+    mk('text',{class:'t1',x:n.x+7,y:n.y+15}).textContent=n.t1;mk('text',{class:'t2',x:n.x+7,y:n.y+27}).textContent=n.t2;n.v=mk('text',{class:'t3',x:n.x+7,y:n.y+n.h-7});});
+  return ()=>{
+    nodes.forEach(n=>{const v=n.val();n.v.textContent=v;n.r.setAttribute('class','n'+(n.act&&n.act()?' act':''));});
+    edges.forEach(e=>{const i=e.i(),a=Math.abs(i);e.el.setAttribute('class','e'+(a>0.5?' on':'')+(i<0?' rev':''));
+      e.el.setAttribute('stroke-width',a>0.5?1.5+Math.min(3.5,Math.log10(1+a/20)):2);e.tx.textContent=e.l+(a>0.5?' '+fmtI(a):'');});
+  };
+}
+let ckt=null;
+function buildCircuit(){
+  const up=[];
+  up.push(Flow('fl1',560,270,[
+    {id:'usb',x:5,y:15,w:100,h:50,t1:'USB1 VBUS',t2:'USB_VBUS',val:()=>NV.USB_VBUS(),act:()=>world.usb},
+    {id:'v5',x:165,y:15,w:100,h:50,t1:'5V_IN',t2:'after D103, R16/D97',val:()=>NV['5V_IN'](),act:()=>world.usb},
+    {id:'sys',x:325,y:15,w:100,h:50,t1:'SYS_RAW',t2:'C3 1uF',val:()=>fmtV(E.vsys)},
+    {id:'v33',x:455,y:15,w:100,h:50,t1:'3V3 rail',t2:'U1 XC6206P332',val:()=>fmtV(E.v3)+(E.v3<3.29?' (dropout!)':'')},
+    {id:'u2',x:165,y:115,w:100,h:50,t1:'U2 TP4054',t2:'RPROG R2+R3=20k',val:()=>E.ichg>0?'charging '+fmtI(E.ichg):(world.usb?(S.chgEn?'done':'CHG_EN low'):'idle'),act:()=>E.ichg>0},
+    {id:'vb',x:325,y:115,w:100,h:50,t1:'VBAT',t2:'C2, C12 100uF',val:()=>fmtV(E.vbat)},
+    {id:'bat',x:455,y:115,w:100,h:50,t1:'J1 battery',t2:'protected cell',val:()=>Math.round(S.soc*100)+'%  '+cap()+' mAh'},
+    {id:'mot',x:325,y:205,w:100,h:50,t1:'J2 ERM motor',t2:'Q2 AO3400A, D93',val:()=>S.t<S.motorUntil?'driven':'off',act:()=>S.t<S.motorUntil},
+  ],[
+    {a:'usb',as:'r',b:'v5',bs:'l',l:'D103',i:()=>world.usb?E.sysLoad+E.ichg:0},
+    {a:'v5',as:'r',b:'sys',bs:'l',l:'D95',i:()=>world.usb?E.sysLoad:0},
+    {a:'sys',as:'r',b:'v33',bs:'l',l:'U1',i:()=>E.sysLoad},
+    {a:'v5',as:'b',b:'u2',bs:'t',l:'',i:()=>E.ichg},
+    {a:'u2',as:'r',b:'vb',bs:'l',l:'',i:()=>E.ichg},
+    {a:'vb',as:'t',b:'sys',bs:'b',l:'Q3',i:()=>world.usb?0:E.sysLoad+A.leak.v},
+    {a:'bat',as:'l',b:'vb',bs:'r',l:'',i:()=>E.ibat},
+    {a:'vb',as:'b',b:'mot',bs:'t',l:'',i:()=>E.motor},
+  ]));
+  const sense=()=>S.t<S.senseUntil;
+  up.push(Flow('fl2',560,270,[
+    {id:'gp',x:5,y:15,w:105,h:50,t1:'U3.2 V_SENSE_EN',t2:'GPIO (Q5 AO3400A)',val:()=>sense()?'1':'0',act:sense},
+    {id:'q4',x:165,y:15,w:105,h:50,t1:'Q4 AO3401A',t2:'high-side switch',val:()=>sense()?'ON':'OFF (R17 holds)',act:sense},
+    {id:'sw',x:325,y:15,w:105,h:50,t1:'VBAT_SW',t2:'R19 100k / R20 10k',val:()=>NV.VBAT_SW(),act:sense},
+    {id:'adc',x:455,y:15,w:100,h:50,t1:'VBAT_ADC',t2:'U3.6, C14',val:()=>NV.VBAT_ADC(),act:sense},
+    {id:'v3',x:5,y:130,w:105,h:50,t1:'3V3',t2:'',val:()=>fmtV(E.v3)},
+    {id:'r4',x:165,y:130,w:105,h:50,t1:'R4 10k',t2:'always connected',val:()=>fmtI(E.parts.ntc)+' drain'},
+    {id:'nt',x:325,y:130,w:105,h:50,t1:'NTC_ADC',t2:'U3.23',val:()=>NV.NTC_ADC(),act:()=>true},
+    {id:'rt',x:455,y:130,w:100,h:50,t1:'RT1 NTC',t2:'to GND',val:()=>Math.round(ntcOhm(world.temp)/10)/100+' k @'+world.temp+'°C'},
+  ],[
+    {a:'gp',as:'r',b:'q4',bs:'l',l:'Q5',i:()=>sense()?10:0},
+    {a:'q4',as:'r',b:'sw',bs:'l',l:'',i:()=>sense()?71:0},
+    {a:'sw',as:'r',b:'adc',bs:'l',l:'',i:()=>sense()?34:0},
+    {a:'v3',as:'r',b:'r4',bs:'l',l:'',i:()=>E.parts.ntc},
+    {a:'r4',as:'r',b:'nt',bs:'l',l:'',i:()=>E.parts.ntc},
+    {a:'nt',as:'r',b:'rt',bs:'l',l:'',i:()=>E.parts.ntc},
+  ]));
+  up.push(Flow('fl3',560,300,[
+    {id:'pwm',x:5,y:15,w:105,h:50,t1:'U3.14 ERM_PWM',t2:'GPIO / timer PWM',val:()=>NV.ERM_PWM(),act:()=>S.t<S.motorUntil},
+    {id:'r12',x:165,y:15,w:105,h:50,t1:'R12 100R',t2:'R13 100k pulldown',val:()=>NV.ERM_GATE()},
+    {id:'q2',x:325,y:15,w:105,h:50,t1:'Q2 AO3400A',t2:'D93 flyback to VBAT',val:()=>NV.MOTOR_NEG()},
+    {id:'erm',x:455,y:15,w:100,h:50,t1:'ERM 0720',t2:'J2: VBAT / MOTOR_NEG',val:()=>S.t<S.motorUntil?fmtI(E.motor):'off',act:()=>S.t<S.motorUntil},
+    {id:'mcu',x:5,y:125,w:105,h:50,t1:'U3 SDA/SCL',t2:'U3.9 / U3.8',val:()=>world.sw3==='i2c'?'I2C master':'to DBG pads'},
+    {id:'sw3',x:165,y:125,w:105,h:50,t1:'SW3 slide switch',t2:'I2C | DBG (USB SBU)',val:()=>world.sw3.toUpperCase(),act:()=>world.sw3==='i2c'},
+    {id:'u4',x:325,y:95,w:105,h:50,t1:'U4 LSM6DS3TR-C',t2:'addr 0x6B, INT1',val:()=>fmtI(E.parts.imu)+(S.accel.gyro?' +gyro':''),act:()=>S.accel.odr>0&&world.sw3==='i2c'},
+    {id:'u5',x:325,y:165,w:105,h:50,t1:'U5 MMC5603NJ',t2:'addr 0x30',val:()=>fmtI(E.parts.mag),act:()=>world.sw3==='i2c'},
+    {id:'int',x:455,y:95,w:100,h:50,t1:'ACCEL_INT',t2:'U4.4 → U3.11',val:()=>NV.ACCEL_INT(),act:()=>S.accel.wom},
+    {id:'pz',x:5,y:225,w:265,h:50,t1:'Piezo variant (J3, DNP on ERM builds)',t2:'PIEZO_A/B → R14/R15 100R → PIEZO+/−',val:()=>'not driven'},
+  ],[
+    {a:'pwm',as:'r',b:'r12',bs:'l',l:'',i:()=>S.t<S.motorUntil?5:0},
+    {a:'r12',as:'r',b:'q2',bs:'l',l:'',i:()=>S.t<S.motorUntil?5:0},
+    {a:'q2',as:'r',b:'erm',bs:'l',l:'',i:()=>E.motor},
+    {a:'mcu',as:'r',b:'sw3',bs:'l',l:'',i:()=>world.sw3==='i2c'?20:0},
+    {a:'sw3',as:'r',b:'u4',bs:'l',l:'I2C',i:()=>world.sw3==='i2c'?20:0},
+    {a:'u4',as:'r',b:'int',bs:'l',l:'',i:()=>S.accel.wom?8:0},
+  ]));
+  ckt=()=>up.forEach(f=>f());
+}
+/* ---- load tree ---- */
+function drawTree(){
+  const P=E.parts,tot=E.sysLoad,rows=[['U3 CH592F core',P.mcu,'datasheet mode current'],['U3 BLE radio',P.ble,'adv / connection events'],
+   ['LEDs via R22-R31 (470R)',P.leds,`${S.lit} lit x ${(E.ion/1000).toFixed(2)} mA x duty 1/${A.mux.v} x bright`],['U6/U7/U8 74HC595',P.hc595,'3x shift register'],
+   ['U4 LSM6DS3 IMU',P.imu,'ODR '+(S.accel.odr||'off')+(S.accel.gyro?' + gyro':'')],['U5 MMC5603',P.mag,'power-down / measurements'],
+   ['R4 + RT1 NTC divider',P.ntc,'permanent on 3V3'],['R21 / ROW_G / R42 pull-ups',P.pullups,'only while display on / JP1'],['U1 XC6206 Iq',A.ldo.v,'quiescent']];
+  $('tree').innerHTML=`<div class="note" style="margin-bottom:6px">Load on 3V3: <b>${fmtI(E.sysLoad)}</b> → from ${world.usb?'USB (SYS_RAW via D95)':'battery via Q3 + U1 (linear: battery current = load current)'}</div>`+
+   rows.map(([n,v,d])=>`<div class="bar"><span style="width:170px">${n}</span><i style="width:${Math.min(40,v/Math.max(tot,1)*40)}%"></i><span>${fmtI(v)}</span></div><div class="note" style="margin:-2px 0 2px 178px;font-size:11px">${d}</div>`).join('')+
+   `<div class="bar"><span style="width:170px">Motor (VBAT direct)</span><i style="width:${Math.min(40,E.motor/Math.max(tot,1)*40)}%"></i><span>${fmtI(E.motor)}</span></div>`;
+}
+/* ---- LED matrix + shift registers ---- */
+const MXC=24,MX0=40,MY0=26;let mxCells=[],mxHead=[];
+(function(){
+  const svg=$('mx'),mk=(n,a)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);svg.appendChild(e);return e;};
+  for(let c=0;c<10;c++){mk('text',{x:MX0+c*MXC+MXC/2,y:12,'text-anchor':'middle'}).textContent='LC'+c;mk('text',{x:MX0+c*MXC+MXC/2,y:22,'text-anchor':'middle'}).textContent='R'+[23,24,25,26,22,28,29,30,31,27][c];}
+  for(let r=0;r<10;r++){mxHead.push(mk('text',{x:2,y:MY0+r*MXC+14}));mxHead[r].textContent='LR'+r+' Q'+[7,8,9,10,6,11,12,13,14,15][r];}
+  for(let r=0;r<10;r++){mxCells.push([]);for(let c=0;c<10;c++)mxCells[r].push(mk('rect',{x:MX0+c*MXC+2,y:MY0+r*MXC+2,width:MXC-4,height:MXC-4,rx:3,fill:'none',stroke:'var(--line)','stroke-dasharray':'2 2'}));}
+  LED.forEach((l,i)=>{const r=mxCells[l.row][l.col];r.setAttribute('stroke-dasharray','');r.dataset.i=i;});
+  LED.forEach((l,i)=>{const t=mk('text',{x:MX0+l.col*MXC+MXC/2,y:MY0+l.row*MXC+MXC/2+3,'text-anchor':'middle'});t.textContent=l.ref;t.style.fontSize='7px';});
+})();
+const ROWQ=[7,8,9,10,6,11,12,13,14,15];
+function drawMatrix(){
+  const scan=Math.floor(performance.now()/110)%10,on=S.lit>0;
+  const byRC={};LED.forEach((l,i)=>{byRC[l.row+','+l.col]=i;});
+  for(let r=0;r<10;r++)for(let c=0;c<10;c++){const i=byRC[r+','+c],el=mxCells[r][c];
+    if(i==null)continue;const lit=S.on[i],act=lit&&on&&r===scan;
+    el.setAttribute('fill',act?'var(--led)':lit?'rgba(255,59,48,.35)':'var(--off)');el.setAttribute('stroke',act?'var(--led)':'var(--line)');}
+  mxHead.forEach((t,r)=>t.style.fill=(on&&r===scan)?'var(--led)':'');
+  // 24 outputs of U6/U7/U8: bit p = QA of U6 ... ; SINK low = on, ROW_G low = selected
+  const out=Array(24).fill(1),names=[];for(let c=0;c<10;c++)names[c<8?c:c]='SINK'+c;
+  const cols={};LED.forEach((l,i)=>{if(S.on[i]&&l.row===scan)cols[l.col]=1;});
+  for(let c=0;c<10;c++)out[c]=(on&&cols[c])?0:1;
+  const rowPos=[10,11,12,13,14,15,16,17,18,19];for(let r=0;r<10;r++)out[rowPos[r]]=(on&&r===scan)?0:1;
+  const lab=p=>p<10?'SINK'+p:p<20?'ROW_G'+(p-10):'-';
+  const byte=(a,b)=>{let v=0;for(let k=a;k<b;k++)v|=out[k]<<(k-a);return '0x'+v.toString(16).toUpperCase().padStart(2,'0');};
+  $('sr').innerHTML=[['U6 (SINK0-7)',0,8],['U7 (SINK8,9 ROW_G0-5)',8,16],['U8 (ROW_G6-9)',16,24]].map(([n,a,b])=>`<div class="note">${n} = <b class="mono">${byte(a,b)}</b></div><div style="display:flex;gap:2px;margin-bottom:4px">${out.slice(a,b).map((v,k)=>`<span title="${lab(a+k)}" style="width:26px;text-align:center;font:9px Consolas;border:1px solid var(--line);border-radius:3px;background:${v?'var(--bg)':'var(--led)'};color:${v?'var(--mut)':'#fff'}">${lab(a+k).replace('ROW_G','G')}</span>`).join('')}</div>`).join('');
+  const cnt=Object.keys(cols).length;
+  $('mxInfo').textContent=`scan row ${on?scan:'-'} of 10   (LR${scan} = 3V3 via Q${ROWQ[scan]}, ROW_G${scan} low)\nactive columns: ${cnt}   per-LED current: ${(E.ion/1000).toFixed(2)} mA\n  = (3V3 ${E.v3.toFixed(2)} V - Vf ${A.vf.v} V - 0.1 V) / 470 Ω\naverage over the 10-row scan: ${(S.lit*E.ion*(S.bright/255)/A.mux.v/1000).toFixed(2)} mA total\nLED_OE_N: ${on?'low (enabled)':'high (outputs off)'}\n\n24-bit frame per row: U6, U7, U8 bytes (QA = bit 0)`;
+}
+/* ---- MCU pin table + net explorer ---- */
+const PINROLE={BUILD_ID:'GPIO in (variant strap)',V_SENSE_EN:'GPIO out',VDCID:'core supply',VSW:'DC-DC switch','3V3':'VIO33/VDD33',VBAT_ADC:'ADC in',CHG_EN:'GPIO out',MCU_SCL_TCK:'I2C SCL / TCK',MCU_SDA_TIO:'I2C SDA / TIO',
+  PIEZO_B:'GPIO out',ACCEL_INT:'GPIO in (wake)',USB_DP:'USB D+',USB_DM:'USB D-',ERM_PWM:'PWM out',PIEZO_A:'GPIO out',RESET_N:'reset in',BUTTON_BOOT_N:'GPIO in (button/boot)',XTAL_OUT:'32 MHz osc',XTAL_IN:'32 MHz osc',
+  VINTA:'analog supply',RF:'antenna',NTC_ADC:'ADC in',CHG_STAT_N:'GPIO in',LED_OE_N:'GPIO out',LED_DATA:'GPIO/SPI out',LED_CLK:'GPIO/SPI out',LED_LATCH:'GPIO out',GND:'ground'};
+let netPins=null;
+function buildNets(){
+  netPins={};for(const r in NET.pins)for(const p in NET.pins[r]){const n=NET.pins[r][p];if(n)(netPins[n]=netPins[n]||[]).push(r+'.'+p);}
+  const ledCnt={};LED.forEach(l=>{ledCnt['LR'+l.row]=(ledCnt['LR'+l.row]||0)+1;ledCnt['LC'+l.col]=(ledCnt['LC'+l.col]||0)+1;});
+  for(const n in ledCnt)(netPins[n]=netPins[n]||[]).push('×'+ledCnt[n]+' LEDs');
+  $('pins').innerHTML='<tr><th>Pin</th><th>Net</th><th>Role</th><th>Live</th></tr>'+Object.keys(NET.pins.U3).sort((a,b)=>a-b).map(p=>{const n=NET.pins.U3[p];return `<tr><td>${p}</td><td class="mono">${n}</td><td class="note">${PINROLE[n]||''}</td><td class="mono" data-pn="${n}">-</td></tr>`;}).join('');
+  const nets=[...NET.nets].sort();
+  $('nets').innerHTML='<tr><th>Net</th><th>Live</th><th>Connected pins</th></tr>'+nets.map(n=>`<tr data-q="${(n+' '+(netPins[n]||[]).join(' ')).toLowerCase()}"><td class="mono">${n}</td><td class="mono" data-nn="${n}">-</td><td class="note">${(netPins[n]||[]).slice(0,40).join(' ')}${(netPins[n]||[]).length>40?' …':''}</td></tr>`).join('');
+  $('netq').oninput=e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('#nets tr[data-q]').forEach(r=>r.hidden=!r.dataset.q.includes(q));};
+}
+let lastCkt=0;
+function drawCircuit(now){
+  if($('pane2').hidden)return;
+  $('cV3').textContent=fmtV(E.v3);$('cVb').textContent=fmtV(E.vbat);$('cVs').textContent=fmtV(E.vsys);$('cT').textContent=fmtT(S.t);
+  const eff=S.lit>0&&['sleep','halt','shutdown'].includes(S.mode)?'idle':S.mode,p=$('cMode');p.textContent=eff;p.style.background='var('+MCOL[eff]+')';
+  const w=[];if(E.v3<3.29)w.push('3V3 is below 3.3 V: the XC6206 LDO is in dropout (battery too low for the load), LEDs get dimmer.');
+  if(world.usb&&!S.chgEn)w.push('USB is plugged but CHG_EN is low: TP4054 PROG is floating, so it will NOT charge. Firmware must call hal.charger.enable(true).');
+  if(world.sw3!=='i2c')w.push('SW3 is in DBG: IMU and magnetometer are cut off from the MCU.');
+  $('cWarn').innerHTML=w.map(t=>`<div class="warnbox">${t}</div>`).join('');
+  ckt();drawTree();drawMatrix();
+  if(now-lastCkt>250){lastCkt=now;
+    document.querySelectorAll('[data-pn]').forEach(c=>c.textContent=netVal(c.dataset.pn));
+    document.querySelectorAll('[data-nn]').forEach(c=>{if(!c.parentElement.hidden)c.textContent=netVal(c.dataset.nn);});}
+}
+
+/* ---------- wiring ---------- */
+function boot(){
+  S=newState();hist=[];$('log').textContent='';$('phlog').textContent='';CODE=$('code').value;bucketLen=Math.max(speed/30,.02);
+  S.lastA=accelBody();S.lastQ=bodyQ();E=elec(snap());startFirmware();scheduleStim(86400*2);log('firmware loaded');
+}
+$('load').onclick=()=>{boot();running=true;$('run').textContent='Pause';};
+$('reset').onclick=boot;
+const setRun=r=>{running=r;$('run').textContent=r?'Pause':'Resume';$('cPause').textContent=r?'Pause':'Resume';};
+$('run').onclick=()=>setRun(!running);$('cPause').onclick=()=>setRun(!running);
+const setSpeed=v=>{speed=+v;bucketLen=Math.max(speed/30,.02);hist=[];S.B={q:0,t:0,pk:0,mt:{}};$('speed').value=v;$('cSpeed').value=v;};
+$('speed').onchange=e=>setSpeed(e.target.value);$('cSpeed').onchange=e=>setSpeed(e.target.value);
+$('bBtn').onclick=evButton;$('bRaise').onclick=evRaise;$('bShake').onclick=evMotion;
+$('usb').onchange=e=>{world.usb=e.target.checked;if(S.chgEn)post('charger');};
+$('yaw').oninput=e=>{world.yaw=+e.target.value;};$('pit').oninput=e=>{world.pitch=+e.target.value;};$('rol').oninput=e=>{world.roll=+e.target.value;};
+$('hi').oninput=e=>{world.hi=+e.target.value;};$('temp').oninput=e=>{world.temp=+e.target.value;};
+$('jp1').onchange=e=>{world.jp1=e.target.checked;};$('sw3').onchange=e=>{world.sw3=e.target.value;};
+const setO=(p,r)=>{world.pitch=p;world.roll=r;};
+$('oFlat').onclick=()=>setO(0,0);$('oWrist').onclick=()=>setO(-50,0);$('oVert').onclick=()=>setO(90,0);$('oDown').onclick=()=>setO(0,180);
+$('camReset').onclick=camReset;
+$('pScan').onclick=evScan;$('pCon').onclick=evConnect;$('pDis').onclick=evDisc;$('pSend').onclick=()=>evWrite($('pTx').value);
+$('bench').onclick=()=>{boot();setRun(false);const bl=bucketLen;bucketLen=86400/420;const ok=runUntil(86400,6e6);bucketLen=bl;
+  log('24 h benchmark '+(ok?'complete':'stopped early')+': average load '+fmtI(COMPS.reduce((a,c)=>a+S.Q[c],0)/S.t)+(S.dead?'  BATTERY EMPTY at '+fmtT(S.tDead):''));};
+['sRaise','sBtn','sSync','sDur','stimOn'].forEach(id=>$(id).addEventListener('change',()=>{S.stim=[];S.stimTo=S.t;scheduleStim(S.t+86400*2);}));
+function tab(n){$('pane1').hidden=n!==1;$('pane2').hidden=n!==2;$('tab1').classList.toggle('on',n===1);$('tab2').classList.toggle('on',n===2);if(n===1)size();}
+$('tab1').onclick=()=>tab(1);$('tab2').onclick=()=>tab(2);
+
+let rtT=0;
+function frame(now){
+  const dt=Math.min((now-last)/1000,.1);last=now;
+  const q=bodyQ();   // gyro from orientation change (deg/s, body frame)
+  if(S.lastQ&&dt>0){const d=S.lastQ.clone().conjugate().multiply(q);const ang=2*Math.acos(Math.min(1,Math.abs(d.w)));const s=Math.sqrt(1-d.w*d.w)||1,k=(d.w<0?-1:1)*ang/DEG/dt/s;
+    S.gyro=ang<1e-4?[0,0,0]:[d.x*k,d.y*k,d.z*k];}
+  S.lastQ=q;
+  if(running){
+    const a=accelBody();if(S.lastA&&a.distanceTo(S.lastA)>.2){S.lastA=a;evMotion();}
+    runUntil(S.t+dt*speed);if(S.t>S.stimTo-3600)scheduleStim(S.t+86400*2);
+  }
+  E=elec(snap());
+  syncSliders();
+  if(!$('pane1').hidden){drawFace();drawResults();drawPlot();draw3D();if(now-rtT>500){rtT=now;drawRuntime();}}
+  else drawCircuit(now);
+  requestAnimationFrame(frame);
+}
+buildCircuit();buildNets();boot();drawRuntime();init3D();requestAnimationFrame(t=>{last=t;frame(t);});
+</script>
+</body>
+</html>
