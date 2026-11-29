@@ -96,7 +96,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:2px 4px;b
     <h2>Inputs &amp; environment</h2>
     <div class="row"><button id="bBtn">Press button</button><button id="bRaise">Wrist raise</button><button id="bShake">Shake</button><label style="min-width:0"><input type="checkbox" id="usb"> USB-C plugged</label></div>
     <div class="row"><label style="min-width:90px">Temperature</label><input type="range" id="temp" min="-20" max="60" value="25"><span id="tempv" class="note mono">25 &deg;C</span></div>
-    <div class="row"><label style="min-width:0"><input type="checkbox" id="jp1"> JP1 closed (BUILD_ID)</label><label style="min-width:0">SW3</label>
+    <div class="row"><label style="min-width:0"><input type="checkbox" id="jp1"> JP5 closed (BUILD_ID)</label><label style="min-width:0"><input type="checkbox" id="jerm" checked> JP1+JP2 (ERM)</label><label style="min-width:0"><input type="checkbox" id="jpz"> JP3+JP4 (piezo)</label><label style="min-width:0">SW3</label>
       <select id="sw3"><option value="i2c">I2C (sensors on)</option><option value="dbg">DBG (sensors cut)</option></select></div>
     <div class="row"><span class="note">MCU:</span> <span id="modePill" class="pill">-</span> <span class="note">Motor:</span> <b id="motorState" style="font-weight:600">off</b></div>
   </div>
@@ -185,7 +185,8 @@ hal.motor.pulse(ms, duty=1)  hal.motor.tick()  hal.button.consume() -> true once
 Power: hal.charger.enable(bool)  // CHG_EN: TP4054 only charges while this is high
        hal.charger.charging()    // CHG_STAT_N low
        hal.adc.vbat() -> volts   // V_SENSE_EN + VBAT_ADC divider (costs a little)
-       hal.adc.temp() -> deg C   // NTC on NTC_ADC     hal.usb()
+       hal.adc.temp() -> deg C   // NTC on NTC_ADC
+       (no VBUS-sense pin exists: plug-in is only seen as CHG_STAT_N going low while charging)
 BLE: hal.ble.advertise(ms, dBm)  hal.ble.stop()  hal.ble.connParams(ms, latency)
      hal.ble.connected  hal.ble.read() -> command | null
      hal.ble.setChar('battery'|'heading'|'alert', value)   // notifies if the phone subscribed
@@ -208,15 +209,34 @@ Always yield inside loops, or the page will hang.</pre></details>
       <button id="cPause" class="sm">Pause</button><label class="note" style="min-width:0">speed <select id="cSpeed"><option value="1">1&times;</option><option value="10">10&times;</option><option value="100">100&times;</option></select></label></div>
     <div id="cWarn"></div>
   </div>
-  <div class="card"><h2>Power path &amp; charger (USB1, D103, D95, Q3, U2, U1, J1)</h2><svg class="flow" id="fl1"></svg></div>
-  <div class="card"><h2>Battery sense &amp; NTC (Q4/Q5, R17-R20, R4/RT1)</h2><svg class="flow" id="fl2"></svg></div>
+  <div class="card"><h2>Power path &amp; charger (USB1, D2, D96, Q3, U2, U1, J1)</h2><svg class="flow" id="fl1"></svg></div>
+  <div class="card"><h2>Battery sense &amp; NTC (Q4/Q5, R17-R20, R5/RT1)</h2><svg class="flow" id="fl2"></svg></div>
   <div class="card"><h2>3V3 rail load tree</h2><div id="tree"></div></div>
-  <div class="card"><h2>Haptics &amp; I2C (U3 &rarr; R12 &rarr; Q2 &rarr; ERM, SW3 &rarr; U4 / U5)</h2><svg class="flow" id="fl3"></svg></div>
+  <div class="card"><h2>Haptics &amp; I2C (U3 &rarr; R14 &rarr; Q2 &rarr; ERM via JP1/JP2, SW3 &rarr; U4 / U5)</h2><svg class="flow" id="fl3"></svg></div>
   <div class="card wide"><h2>LED matrix scan (U6/U7/U8 &rarr; Q6-Q15 rows &amp; R22-R31 columns)</h2>
     <div class="row"><svg id="mx" width="440" height="330" viewBox="0 0 440 330"></svg>
       <div style="flex:1;min-width:260px"><div id="mxInfo" class="mono" style="white-space:pre"></div><div id="sr" style="margin-top:8px"></div></div></div></div>
   <div class="card"><h2>MCU U3 (CH592F) pins &mdash; live</h2><div class="scroll"><table id="pins"></table></div></div>
   <div class="card"><h2>Net explorer (all 92 nets)</h2><input id="netq" placeholder="filter: net name, ref (U3, Q2...)" style="width:100%;margin-bottom:6px"><div class="scroll"><table id="nets"></table></div></div>
+
+  <div class="card wide"><h2>Design review &mdash; netlist (Outputs_Iteration4, 2026-11-29) vs datasheets</h2>
+    <table id="review"><tr><th style="width:70px">Status</th><th>Item</th><th>Finding</th></tr>
+    <tr><td><span class="pill" style="background:var(--ok)">OK</span></td><td>U3 CH592F pin map</td><td>All 28 pins match the CH592F/A table: VBAT_ADC on PA8 (AIN12) and NTC_ADC on PA4 (AIN0) are ADC pins; LED_CLK/LED_DATA on PA13/PA14 are the SPI0 SCK/MOSI pins; I2C on PB14/PB15; USB on PB10/PB11; ERM_PWM on PB7 (PWM9); RESET on PB23; ACCEL_INT on PB12 (wake-capable GPIO).</td></tr>
+    <tr><td><span class="pill" style="background:var(--ok)">OK</span></td><td>U4 LSM6DS3TR-C, U5 MMC5603NJ</td><td>CS, VDD, VDDIO and SDO/SA0 on 3V3 (I2C, address 0x6B), SDx/SCx on GND, INT1 to MCU, INT2 and NC pins open; MMC5603 pinout and I2C (0x30) correct; 4.7k pull-ups present.</td></tr>
+    <tr><td><span class="pill" style="background:var(--ok)">OK</span></td><td>Power path U2, Q3, D96, U1</td><td>TP4054 pinout and RPROG (R2+R3 = 20k, about 50 mA for the 110 mAh cell); Q3 ideal diode turns off with USB and conducts from VBAT without it; XC6206 pinout; SYS_RAW at most about 4.4 V.</td></tr>
+    <tr><td><span class="pill" style="background:var(--ok)">OK</span></td><td>74HC595 chain, LED matrix</td><td>OE# pulled up (R21) and ROW_G gates pulled up (R33-R42), so every LED is off while the MCU is in reset or booting. About 2.9 mA per LED, 3x 595 current well inside limits. SINK and ROW_G to LED mapping differs from the numbering (e.g. SINK4 drives column 3), see the matrix view.</td></tr>
+    <tr><td><span class="pill" style="background:var(--ok)">OK</span></td><td>Haptics, battery sense</td><td>Q2 low-side drive with 100R gate, 100k pull-down and a correctly oriented flyback diode D94; Q4/Q5 sense switch has no leakage path when off.</td></tr>
+    <tr><td><span class="pill" style="background:var(--warn)">RISK</span></td><td>NTC divider always on</td><td>R5 (10k to 3V3) with RT1 draws about 165 &micro;A permanently, roughly 80% of the standby current. Gate it from a GPIO (needs a spare pin or a load switch) or raise R5/RT1 (for example 100k NTC and 100k R5).</td></tr>
+    <tr><td><span class="pill" style="background:var(--warn)">RISK</span></td><td>Jumpers JP1-JP4</td><td>JP1+JP3 both tie ACT_1 and JP2+JP4 both tie ACT_2. Fitting ERM and piezo jumpers together puts VBAT onto PIEZO_PLUS (an MCU GPIO behind 100R). Mark it on the silkscreen and assembly notes.</td></tr>
+    <tr><td><span class="pill" style="background:var(--warn)">RISK</span></td><td>Charging default off, no VBUS sense</td><td>R4 holds CHG_EN low, so a blank or bootloader-only chip never charges, and no pin senses USB. Firmware can only see a plug through CHG_STAT_N while charging (no wake when the cell is full). Consider a pull-up to 3V3 on CHG_EN so charging is the default.</td></tr>
+    <tr><td><span class="pill" style="background:var(--warn)">RISK</span></td><td>PB14/PB15 shared (I2C vs debug)</td><td>With the 2-wire debug interface enabled in the ISP options, PB14/PB15 are dedicated TCK/TIO and the sensors will not work. Use SW3 = DBG only to program, and disable debug afterwards. The two SBU pins also swap with plug orientation.</td></tr>
+    <tr><td><span class="pill" style="background:#9aa4b2">CHECK</span></td><td>Y1 32 MHz crystal</td><td>The CH592F has programmable internal load capacitance (10 to 24 pF per pin) and no external caps are fitted. The Y1 datasheet is image-only, so its CL could not be read: confirm CL (typically 8-10 pF) and trim RB_XT32M_C_LOAD against a measured frequency, since BLE needs about 40 ppm.</td></tr>
+    <tr><td><span class="pill" style="background:#9aa4b2">CHECK</span></td><td>PB22 as BUTTON_BOOT_N</td><td>The CH592 datasheet does not define PB22 as the ISP entry pin. Confirm the bootloader entry method in WCH's ISP documentation, and that holding the button at power-up or on wake from shutdown cannot start the bootloader unintentionally.</td></tr>
+    <tr><td><span class="pill" style="background:#9aa4b2">CHECK</span></td><td>ADC setup, LDO headroom</td><td>NTC_ADC sits near 1.65 V at 25&deg;C, above the 1.05 V internal reference, so the ADC needs the PGA/gain set (VBAT_ADC is only 0.38 V at 4.2 V). The XC6206 3.3 V rail starts to follow VBAT below about 3.35 to 3.4 V (roughly the last 5 to 8% of the cell); the MCU keeps working down to 1.7 V but LEDs dim.</td></tr>
+    <tr><td><span class="pill" style="background:#9aa4b2">CHECK</span></td><td>ERC settings</td><td>The ERC report shows 0 violations, but "Nets with no driving source" and "possible connection problems" are switched off. The earlier Gate 3 run flagged 8 nets in that category, all reviewed as intentional; re-enable them once to confirm nothing new hides there. 0.10 mm tracks carry the ERM current (about 3x margin per the report).</td></tr>
+    </table>
+    <p class="note">Scope: this review compares the exported pad-to-net data with the datasheets in the Datasheets folder and the existing ERC/DRC report. It could not use a live ERC (Altium was not running) and does not replace a bench bring-up.</p>
+  </div>
 </main>
 
 <script>/*__THREE__*/</script>
@@ -242,7 +262,7 @@ const A = {
   mag0:{v:1,u:'uA',d:'MMC5603 power-down (DS 1 uA)'}, magC:{v:10,u:'uC',d:'MMC5603 charge per measurement (assumed)'},
   motor:{v:70,u:'mA',d:'ERM motor current when driven (assumed)'},
   ldo:{v:1,u:'uA',d:'XC6206 quiescent (DS 1 uA)'}, leak:{v:2,u:'uA',d:'TP4054 BAT leakage, no USB (DS <2 uA)'},
-  rntc:{v:10000,u:'ohm',d:'R4 NTC pull-up to 3V3 (netlist)'}, ntc25:{v:10000,u:'ohm',d:'RT1 NTC @25 C, B=3380 (assumed)'},
+  rntc:{v:10000,u:'ohm',d:'R5 NTC pull-up to 3V3 (netlist)'}, ntc25:{v:10000,u:'ohm',d:'RT1 NCP15XH103F03RC 10k @25 C, B=3435 (BOM)'},
   rprog:{v:20,u:'kohm',d:'TP4054 RPROG = R2+R3 (netlist) -> 50 mA'}, senseC:{v:0.1,u:'uC',d:'One VBAT sense (Q4/Q5 on ~1.4 ms, assumed)'},
 };
 (function(){const t=$('assump');for(const k in A){const tr=document.createElement('tr');
@@ -251,11 +271,11 @@ const A = {
 
 /* ---------- state ---------- */
 const COMPS=['mcu','ble','leds','hc595','imu','mag','ntc','pullups','motor','power'];
-const CNAME={mcu:'MCU core',ble:'BLE radio',leds:'LEDs',hc595:'74HC595 x3',imu:'IMU LSM6DS3',mag:'Magnetometer',ntc:'NTC divider R4/RT1',pullups:'Pull-ups (R21,R32..)',motor:'Haptic motor',power:'LDO Iq + leakage'};
+const CNAME={mcu:'MCU core',ble:'BLE radio',leds:'LEDs',hc595:'74HC595 x3',imu:'IMU LSM6DS3',mag:'Magnetometer',ntc:'NTC divider R5/RT1',pullups:'Pull-ups (R21,R32..)',motor:'Haptic motor',power:'LDO Iq + leakage'};
 const MODES=['run','idle','halt','sleep','shutdown'];
 const MCOL={run:'--c-run',idle:'--c-idle',halt:'--c-halt',sleep:'--c-sleep',shutdown:'--c-shutdown',charge:'--c-charge'};
 let S, GEN=null, CODE='', RNG=1, bucketLen=1, hist=[], running=true, speed=100, last=0, E=null;
-const world={yaw:0,pitch:0,roll:0,hi:0,usb:false,temp:25,jp1:false,sw3:'i2c'};
+const world={yaw:0,pitch:0,roll:0,hi:0,usb:false,temp:25,jp1:false,sw3:'i2c',erm:true,pz:false};
 const rnd=()=>{RNG=(RNG*1664525+1013904223)>>>0;return RNG/4294967296;};
 function newState(){
   return {t:0,mode:'sleep',mhz:16,waiting:false,wakeAt:0,sleepMode:'sleep',pending:null,nextReason:undefined,
@@ -273,7 +293,7 @@ const cl=()=>{let n=0;for(let i=0;i<91;i++)n+=S.on[i];S.lit=n;};
 /* ---------- electrical model (from the netlist) ---------- */
 const SOC_V=[[0,3.0],[.05,3.3],[.1,3.5],[.2,3.62],[.4,3.72],[.6,3.82],[.8,3.98],[.9,4.08],[1,4.2]];
 function vbatOf(soc){for(let i=1;i<SOC_V.length;i++)if(soc<=SOC_V[i][0]){const a=SOC_V[i-1],b=SOC_V[i];return a[1]+(b[1]-a[1])*(soc-a[0])/(b[0]-a[0]);}return 4.2;}
-const ntcOhm=T=>A.ntc25.v*Math.exp(3380*(1/(T+273.15)-1/298.15));
+const ntcOhm=T=>A.ntc25.v*Math.exp(3435*(1/(T+273.15)-1/298.15));
 const chgMA=soc=>(1000/A.rprog.v)*(soc<.8?1:Math.max(.1,(1-soc)/.2));        // TP4054: IBAT = 1 V / RPROG x 1000, CV taper
 function snap(){return {mode:S.mode,mhz:S.mhz,lit:S.lit,bright:S.bright,ble:S.ble,imu:S.accel,magRate:S.mag.rate,motor:S.t<S.motorUntil?S.motorDuty:0,
   temp:world.temp,jp1:world.jp1,usb:world.usb,chgEn:S.chgEn,soc:S.soc,vbat:vbatOf(S.soc),sense:S.t<S.senseUntil};}
@@ -372,12 +392,11 @@ const hal={
     return {x:S.gyro[0]+(rnd()-.5)*.4,y:S.gyro[1]+(rnd()-.5)*.4,z:S.gyro[2]+(rnd()-.5)*.4};}},
   mag:{config:r=>{S.mag.rate=r||0;},
     read:()=>{if(!i2cOk())return {x:0,y:0,z:0};if(!S.mag.rate)S.Q.mag+=A.magC.v;const m=magBody();return {x:m.x+(rnd()-.5)*.6,y:m.y+(rnd()-.5)*.6,z:m.z+(rnd()-.5)*.6};}},
-  motor:{pulse:(ms,duty=1)=>{S.motorDuty=duty;S.motorUntil=Math.max(S.motorUntil,S.t)+ms/1000;},tick:()=>hal.motor.pulse(12,.8)},
+  motor:{pulse:(ms,duty=1)=>{if(!world.erm){log('motor.pulse(): JP1/JP2 are open, the ERM motor is not connected (ACT_1/ACT_2)',true);return;}S.motorDuty=duty;S.motorUntil=Math.max(S.motorUntil,S.t)+ms/1000;},tick:()=>hal.motor.pulse(12,.8)},
   button:{consume:()=>{const b=S.btn;S.btn=false;return b;}},
   charger:{enable:b=>{S.chgEn=!!b;},charging:()=>E?E.ichg>0:false},
   adc:{vbat:()=>{S.Q.power+=A.senseC.v;S.senseUntil=S.t+1.5;return +(vbatOf(S.soc)+(rnd()-.5)*.01).toFixed(3);},
        temp:()=>+(world.temp+(rnd()-.5)*.3).toFixed(1)},
-  usb:()=>world.usb,
   ble:{advertise:(i,d)=>{S.ble.want=true;S.ble.int=Math.max(20,i||1000);S.ble.dbm=d||0;if(S.ble.mode!=='conn')S.ble.mode='adv';},
     stop:()=>{S.ble.want=false;if(S.ble.mode==='adv')S.ble.mode='off';},connParams:(i,l)=>{S.ble.ci=Math.max(7.5,i||100);S.ble.lat=l||0;},
     get connected(){return S.ble.mode==='conn';},read:()=>S.ble.rx.length?S.ble.rx.shift():null,
@@ -525,7 +544,7 @@ function drawRuntime(){
   const rows=stateRows();
   $('states').innerHTML='<tr><th>State</th><th>Battery current</th><th>Runtime</th></tr>'+rows.map(([n,i])=>`<tr><td>${n}</td><td class="mono">${fmtI(i)}</td><td class="mono">${fmtT(cap()*3.6e6/i)}</td></tr>`).join('');
   const sb=rows[1],ntc=sb[2];
-  $('leakNote').innerHTML=`<b>Always-on leakage found in the netlist:</b> R4 (10k to 3V3) + RT1 (NTC) is a permanent divider on the 3V3 rail: <b>${fmtI(ntc)}</b> at ${world.temp}°C = <b>${(ntc/sb[1]*100).toFixed(0)}%</b> of the standby current. There is no switch on this divider.${world.jp1?' JP1 closed adds another 330 µA through R42.':''} Gating the divider from a GPIO (or using a larger R4/NTC) would extend standby runtime to about ${fmtT(cap()*3.6e6/(sb[1]-ntc))}.`;
+  $('leakNote').innerHTML=`<b>Always-on leakage found in the netlist:</b> R5 (10k to 3V3) + RT1 (NTC) is a permanent divider on the 3V3 rail: <b>${fmtI(ntc)}</b> at ${world.temp}°C = <b>${(ntc/sb[1]*100).toFixed(0)}%</b> of the standby current. There is no switch on this divider.${world.jp1?' JP5 closed adds another 330 µA through R32.':''} Gating the divider from a GPIO (or using a larger R4/NTC) would extend standby runtime to about ${fmtT(cap()*3.6e6/(sb[1]-ntc))}.`;
 }
 function drawResults(){
   const totQ=COMPS.reduce((a,c)=>a+S.Q[c],0),avg=S.t>0?totQ/S.t:0,live=S.t>5;
@@ -583,7 +602,9 @@ const EX={
 // Any movement wakes it again (IMU wake-on-motion). After DEEP_MS of stillness the IMU drops to 12.5 Hz.
 // Phone commands: DRONE, BULLET, MODE, VIBRATE, TICK.   Button: tick; press while shown = toggle mode (double tick).
 const IDLE_MS=6000, DEEP_MS=120000, MOVE_G=0.06;
-hal.charger.enable(true);                 // CHG_EN high -> TP4054 gets its 20k PROG resistor (50 mA). Without this it never charges.
+// TP4054 has no temperature pin: the MCU gates charging with the NTC. CHG_EN high -> 20k PROG (50 mA); low -> charger off.
+function chargePolicy(){ const T=hal.adc.temp(); hal.charger.enable(T>0 && T<45); }
+chargePolicy();
 hal.accel.config(26,true,false); hal.mag.config(0);
 hal.ble.advertise(1000,0); hal.ble.connParams(100,4);
 let lastMove=0, holdUntil=0, mode=0, droneUntil=0, bulletUntil=0, prevA=null;
@@ -615,6 +636,7 @@ while(true){
     yield hal.sleep(100,'idle');                         // 10 Hz refresh
   } else {
     hal.led.clear(); resetFilter(); prevA=null;
+    chargePolicy();
     hal.accel.config(now-lastMove>DEEP_MS?12.5:26,true,false);
     const why=yield hal.sleep(30000,'sleep');
     if(why==='motion'){lastMove=hal.time.now();}        // wake-on-motion from the IMU (INT1 -> ACCEL_INT)
@@ -659,7 +681,7 @@ const NV={
   'ACCEL_INT':()=>S.accel.wom?'armed (INT1)':'idle','I2C_SCL':()=>world.sw3==='i2c'?'pulled up':'cut by SW3','I2C_SDA':()=>world.sw3==='i2c'?'pulled up':'cut by SW3',
   'MCU_SCL_TCK':()=>world.sw3==='i2c'?'→ I2C':'→ DBG','MCU_SDA_TIO':()=>world.sw3==='i2c'?'→ I2C':'→ DBG',
   'ERM_PWM':()=>S.t<S.motorUntil?'PWM '+Math.round(S.motorDuty*100)+'%':'0','ERM_GATE':()=>S.t<S.motorUntil?'driven':'0 V','MOTOR_NEG':()=>S.t<S.motorUntil?'~0.1 V (Q2 on)':fmtV(E.vbat),
-  'BUTTON_BOOT_N':()=>S.btn?'0 (pressed)':'3V3 (pull-up R6)','RESET_N':()=>'3V3 (pull-up R7)','BUILD_ID':()=>world.jp1?'0 (JP1 closed)':'3V3 (R42)',
+  'BUTTON_BOOT_N':()=>S.btn?'0 (pressed)':'3V3 (pull-up R6)','RESET_N':()=>'3V3 (pull-up R7)','BUILD_ID':()=>world.jp1?'0 (JP5 closed)':'3V3 (R32)',
   'VDCID':()=>'1.2 V core (DC-DC)','VSW':()=>'DC-DC switch node','VINTA':()=>'analog LDO','XTAL_IN':()=>'32 MHz','XTAL_OUT':()=>'32 MHz','RF':()=>S.ble.mode==='off'?'idle':'2.4 GHz bursts',
   'USB_DP':()=>world.usb?'USB D+':'0','USB_DM':()=>world.usb?'USB D-':'0','CC1':()=>world.usb?'5.1k Rd':'0','CC2':()=>world.usb?'open':'0',
   'DOCK_5V':()=>'0 V (no dock)','COIL_A':()=>'0 V','COIL_B':()=>'0 V','PIEZO_A':()=>'0','PIEZO_B':()=>'0','PIEZO_PLUS':()=>'0','PIEZO_MINUS':()=>'0','DBG_TIO':()=>'SBU (debug)','DBG_TCK':()=>'SBU (debug)','PROG_SWITCH ':()=>'',
@@ -693,8 +715,8 @@ let ckt=null;
 function buildCircuit(){
   const up=[];
   up.push(Flow('fl1',560,270,[
-    {id:'usb',x:5,y:15,w:100,h:50,t1:'USB1 VBUS',t2:'USB_VBUS',val:()=>NV.USB_VBUS(),act:()=>world.usb},
-    {id:'v5',x:165,y:15,w:100,h:50,t1:'5V_IN',t2:'after D103, R16/D97',val:()=>NV['5V_IN'](),act:()=>world.usb},
+    {id:'usb',x:5,y:15,w:100,h:50,t1:'USB1 VBUS → D2',t2:'USB_VBUS',val:()=>NV.USB_VBUS(),act:()=>world.usb},
+    {id:'v5',x:165,y:15,w:100,h:50,t1:'5V_IN',t2:'after D2, R16/D102',val:()=>NV['5V_IN'](),act:()=>world.usb},
     {id:'sys',x:325,y:15,w:100,h:50,t1:'SYS_RAW',t2:'C3 1uF',val:()=>fmtV(E.vsys)},
     {id:'v33',x:455,y:15,w:100,h:50,t1:'3V3 rail',t2:'U1 XC6206P332',val:()=>fmtV(E.v3)+(E.v3<3.29?' (dropout!)':'')},
     {id:'u2',x:165,y:115,w:100,h:50,t1:'U2 TP4054',t2:'RPROG R2+R3=20k',val:()=>E.ichg>0?'charging '+fmtI(E.ichg):(world.usb?(S.chgEn?'done':'CHG_EN low'):'idle'),act:()=>E.ichg>0},
@@ -702,8 +724,8 @@ function buildCircuit(){
     {id:'bat',x:455,y:115,w:100,h:50,t1:'J1 battery',t2:'protected cell',val:()=>Math.round(S.soc*100)+'%  '+cap()+' mAh'},
     {id:'mot',x:325,y:205,w:100,h:50,t1:'J2 ERM motor',t2:'Q2 AO3400A, D93',val:()=>S.t<S.motorUntil?'driven':'off',act:()=>S.t<S.motorUntil},
   ],[
-    {a:'usb',as:'r',b:'v5',bs:'l',l:'D103',i:()=>world.usb?E.sysLoad+E.ichg:0},
-    {a:'v5',as:'r',b:'sys',bs:'l',l:'D95',i:()=>world.usb?E.sysLoad:0},
+    {a:'usb',as:'r',b:'v5',bs:'l',l:'D2',i:()=>world.usb?E.sysLoad+E.ichg:0},
+    {a:'v5',as:'r',b:'sys',bs:'l',l:'D96',i:()=>world.usb?E.sysLoad:0},
     {a:'sys',as:'r',b:'v33',bs:'l',l:'U1',i:()=>E.sysLoad},
     {a:'v5',as:'b',b:'u2',bs:'t',l:'',i:()=>E.ichg},
     {a:'u2',as:'r',b:'vb',bs:'l',l:'',i:()=>E.ichg},
@@ -718,7 +740,7 @@ function buildCircuit(){
     {id:'sw',x:325,y:15,w:105,h:50,t1:'VBAT_SW',t2:'R19 100k / R20 10k',val:()=>NV.VBAT_SW(),act:sense},
     {id:'adc',x:455,y:15,w:100,h:50,t1:'VBAT_ADC',t2:'U3.6, C14',val:()=>NV.VBAT_ADC(),act:sense},
     {id:'v3',x:5,y:130,w:105,h:50,t1:'3V3',t2:'',val:()=>fmtV(E.v3)},
-    {id:'r4',x:165,y:130,w:105,h:50,t1:'R4 10k',t2:'always connected',val:()=>fmtI(E.parts.ntc)+' drain'},
+    {id:'r4',x:165,y:130,w:105,h:50,t1:'R5 10k',t2:'always connected',val:()=>fmtI(E.parts.ntc)+' drain'},
     {id:'nt',x:325,y:130,w:105,h:50,t1:'NTC_ADC',t2:'U3.23',val:()=>NV.NTC_ADC(),act:()=>true},
     {id:'rt',x:455,y:130,w:100,h:50,t1:'RT1 NTC',t2:'to GND',val:()=>Math.round(ntcOhm(world.temp)/10)/100+' k @'+world.temp+'°C'},
   ],[
@@ -731,15 +753,15 @@ function buildCircuit(){
   ]));
   up.push(Flow('fl3',560,300,[
     {id:'pwm',x:5,y:15,w:105,h:50,t1:'U3.14 ERM_PWM',t2:'GPIO / timer PWM',val:()=>NV.ERM_PWM(),act:()=>S.t<S.motorUntil},
-    {id:'r12',x:165,y:15,w:105,h:50,t1:'R12 100R',t2:'R13 100k pulldown',val:()=>NV.ERM_GATE()},
-    {id:'q2',x:325,y:15,w:105,h:50,t1:'Q2 AO3400A',t2:'D93 flyback to VBAT',val:()=>NV.MOTOR_NEG()},
-    {id:'erm',x:455,y:15,w:100,h:50,t1:'ERM 0720',t2:'J2: VBAT / MOTOR_NEG',val:()=>S.t<S.motorUntil?fmtI(E.motor):'off',act:()=>S.t<S.motorUntil},
+    {id:'r12',x:165,y:15,w:105,h:50,t1:'R14 100R',t2:'R15 100k pulldown',val:()=>NV.ERM_GATE()},
+    {id:'q2',x:325,y:15,w:105,h:50,t1:'Q2 AO3400A',t2:'D94 flyback to VBAT',val:()=>NV.MOTOR_NEG()},
+    {id:'erm',x:455,y:15,w:100,h:50,t1:'ERM via JP1/JP2 + J2',t2:'ACT_1=VBAT, ACT_2=MOTOR_NEG',val:()=>!world.erm?'JP1/JP2 OPEN':S.t<S.motorUntil?fmtI(E.motor):'off',act:()=>S.t<S.motorUntil},
     {id:'mcu',x:5,y:125,w:105,h:50,t1:'U3 SDA/SCL',t2:'U3.9 / U3.8',val:()=>world.sw3==='i2c'?'I2C master':'to DBG pads'},
     {id:'sw3',x:165,y:125,w:105,h:50,t1:'SW3 slide switch',t2:'I2C | DBG (USB SBU)',val:()=>world.sw3.toUpperCase(),act:()=>world.sw3==='i2c'},
     {id:'u4',x:325,y:95,w:105,h:50,t1:'U4 LSM6DS3TR-C',t2:'addr 0x6B, INT1',val:()=>fmtI(E.parts.imu)+(S.accel.gyro?' +gyro':''),act:()=>S.accel.odr>0&&world.sw3==='i2c'},
     {id:'u5',x:325,y:165,w:105,h:50,t1:'U5 MMC5603NJ',t2:'addr 0x30',val:()=>fmtI(E.parts.mag),act:()=>world.sw3==='i2c'},
     {id:'int',x:455,y:95,w:100,h:50,t1:'ACCEL_INT',t2:'U4.4 → U3.11',val:()=>NV.ACCEL_INT(),act:()=>S.accel.wom},
-    {id:'pz',x:5,y:225,w:265,h:50,t1:'Piezo variant (J3, DNP on ERM builds)',t2:'PIEZO_A/B → R14/R15 100R → PIEZO+/−',val:()=>'not driven'},
+    {id:'pz',x:5,y:225,w:265,h:50,t1:'Piezo variant (JP3/JP4 → J2)',t2:'PIEZO_A/B → R12/R13 100R → PIEZO+/−',val:()=>world.pz?'bridged (not driven by this firmware)':'JP3/JP4 open'},
   ],[
     {a:'pwm',as:'r',b:'r12',bs:'l',l:'',i:()=>S.t<S.motorUntil?5:0},
     {a:'r12',as:'r',b:'q2',bs:'l',l:'',i:()=>S.t<S.motorUntil?5:0},
@@ -755,22 +777,26 @@ function drawTree(){
   const P=E.parts,tot=E.sysLoad,rows=[['U3 CH592F core',P.mcu,'datasheet mode current'],['U3 BLE radio',P.ble,'adv / connection events'],
    ['LEDs via R22-R31 (470R)',P.leds,`${S.lit} lit x ${(E.ion/1000).toFixed(2)} mA x duty 1/${A.mux.v} x bright`],['U6/U7/U8 74HC595',P.hc595,'3x shift register'],
    ['U4 LSM6DS3 IMU',P.imu,'ODR '+(S.accel.odr||'off')+(S.accel.gyro?' + gyro':'')],['U5 MMC5603',P.mag,'power-down / measurements'],
-   ['R4 + RT1 NTC divider',P.ntc,'permanent on 3V3'],['R21 / ROW_G / R42 pull-ups',P.pullups,'only while display on / JP1'],['U1 XC6206 Iq',A.ldo.v,'quiescent']];
-  $('tree').innerHTML=`<div class="note" style="margin-bottom:6px">Load on 3V3: <b>${fmtI(E.sysLoad)}</b> → from ${world.usb?'USB (SYS_RAW via D95)':'battery via Q3 + U1 (linear: battery current = load current)'}</div>`+
+   ['R5 + RT1 NTC divider',P.ntc,'permanent on 3V3'],['R21 / ROW_G / R32 pull-ups',P.pullups,'only while display on / JP1'],['U1 XC6206 Iq',A.ldo.v,'quiescent']];
+  $('tree').innerHTML=`<div class="note" style="margin-bottom:6px">Load on 3V3: <b>${fmtI(E.sysLoad)}</b> → from ${world.usb?'USB (SYS_RAW via D96)':'battery via Q3 + U1 (linear: battery current = load current)'}</div>`+
    rows.map(([n,v,d])=>`<div class="bar"><span style="width:170px">${n}</span><i style="width:${Math.min(40,v/Math.max(tot,1)*40)}%"></i><span>${fmtI(v)}</span></div><div class="note" style="margin:-2px 0 2px 178px;font-size:11px">${d}</div>`).join('')+
    `<div class="bar"><span style="width:170px">Motor (VBAT direct)</span><i style="width:${Math.min(40,E.motor/Math.max(tot,1)*40)}%"></i><span>${fmtI(E.motor)}</span></div>`;
 }
 /* ---- LED matrix + shift registers ---- */
 const MXC=24,MX0=40,MY0=26;let mxCells=[],mxHead=[];
+/* real mapping from the netlist: column c = LCc <- Rxx <- SINKk ; row r = LRr <- Qxx (gate ROW_Gk) */
+const COLR=[],COLSINK=[],ROWQ=[],ROWGATE=[];
+for(const r in NET.pins){const p=NET.pins[r];
+  if(/^R\d+$/.test(r)&&p['2']&&/^LC\d$/.test(p['2'])&&/^SINK\d$/.test(p['1'])){const c=+p['2'][2];COLR[c]=+r.slice(1);COLSINK[c]=+p['1'].slice(4);}
+  if(/^Q\d+$/.test(r)&&p['3']&&/^LR\d$/.test(p['3'])&&/^ROW_G\d$/.test(p['1'])){const k=+p['3'][2];ROWQ[k]=+r.slice(1);ROWGATE[k]=+p['1'].slice(5);}}
 (function(){
   const svg=$('mx'),mk=(n,a)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);svg.appendChild(e);return e;};
-  for(let c=0;c<10;c++){mk('text',{x:MX0+c*MXC+MXC/2,y:12,'text-anchor':'middle'}).textContent='LC'+c;mk('text',{x:MX0+c*MXC+MXC/2,y:22,'text-anchor':'middle'}).textContent='R'+[23,24,25,26,22,28,29,30,31,27][c];}
-  for(let r=0;r<10;r++){mxHead.push(mk('text',{x:2,y:MY0+r*MXC+14}));mxHead[r].textContent='LR'+r+' Q'+[7,8,9,10,6,11,12,13,14,15][r];}
+  for(let c=0;c<10;c++){mk('text',{x:MX0+c*MXC+MXC/2,y:12,'text-anchor':'middle'}).textContent='LC'+c;mk('text',{x:MX0+c*MXC+MXC/2,y:22,'text-anchor':'middle'}).textContent='R'+COLR[c]+' S'+COLSINK[c];}
+  for(let r=0;r<10;r++){mxHead.push(mk('text',{x:2,y:MY0+r*MXC+14}));mxHead[r].textContent='LR'+r+' Q'+ROWQ[r];}
   for(let r=0;r<10;r++){mxCells.push([]);for(let c=0;c<10;c++)mxCells[r].push(mk('rect',{x:MX0+c*MXC+2,y:MY0+r*MXC+2,width:MXC-4,height:MXC-4,rx:3,fill:'none',stroke:'var(--line)','stroke-dasharray':'2 2'}));}
   LED.forEach((l,i)=>{const r=mxCells[l.row][l.col];r.setAttribute('stroke-dasharray','');r.dataset.i=i;});
   LED.forEach((l,i)=>{const t=mk('text',{x:MX0+l.col*MXC+MXC/2,y:MY0+l.row*MXC+MXC/2+3,'text-anchor':'middle'});t.textContent=l.ref;t.style.fontSize='7px';});
 })();
-const ROWQ=[7,8,9,10,6,11,12,13,14,15];
 function drawMatrix(){
   const scan=Math.floor(performance.now()/110)%10,on=S.lit>0;
   const byRC={};LED.forEach((l,i)=>{byRC[l.row+','+l.col]=i;});
@@ -781,13 +807,13 @@ function drawMatrix(){
   // 24 outputs of U6/U7/U8: bit p = QA of U6 ... ; SINK low = on, ROW_G low = selected
   const out=Array(24).fill(1),names=[];for(let c=0;c<10;c++)names[c<8?c:c]='SINK'+c;
   const cols={};LED.forEach((l,i)=>{if(S.on[i]&&l.row===scan)cols[l.col]=1;});
-  for(let c=0;c<10;c++)out[c]=(on&&cols[c])?0:1;
-  const rowPos=[10,11,12,13,14,15,16,17,18,19];for(let r=0;r<10;r++)out[rowPos[r]]=(on&&r===scan)?0:1;
+  for(let c=0;c<10;c++)out[COLSINK[c]]=(on&&cols[c])?0:1;
+  for(let r=0;r<10;r++)out[10+ROWGATE[r]]=(on&&r===scan)?0:1;
   const lab=p=>p<10?'SINK'+p:p<20?'ROW_G'+(p-10):'-';
   const byte=(a,b)=>{let v=0;for(let k=a;k<b;k++)v|=out[k]<<(k-a);return '0x'+v.toString(16).toUpperCase().padStart(2,'0');};
   $('sr').innerHTML=[['U6 (SINK0-7)',0,8],['U7 (SINK8,9 ROW_G0-5)',8,16],['U8 (ROW_G6-9)',16,24]].map(([n,a,b])=>`<div class="note">${n} = <b class="mono">${byte(a,b)}</b></div><div style="display:flex;gap:2px;margin-bottom:4px">${out.slice(a,b).map((v,k)=>`<span title="${lab(a+k)}" style="width:26px;text-align:center;font:9px Consolas;border:1px solid var(--line);border-radius:3px;background:${v?'var(--bg)':'var(--led)'};color:${v?'var(--mut)':'#fff'}">${lab(a+k).replace('ROW_G','G')}</span>`).join('')}</div>`).join('');
   const cnt=Object.keys(cols).length;
-  $('mxInfo').textContent=`scan row ${on?scan:'-'} of 10   (LR${scan} = 3V3 via Q${ROWQ[scan]}, ROW_G${scan} low)\nactive columns: ${cnt}   per-LED current: ${(E.ion/1000).toFixed(2)} mA\n  = (3V3 ${E.v3.toFixed(2)} V - Vf ${A.vf.v} V - 0.1 V) / 470 Ω\naverage over the 10-row scan: ${(S.lit*E.ion*(S.bright/255)/A.mux.v/1000).toFixed(2)} mA total\nLED_OE_N: ${on?'low (enabled)':'high (outputs off)'}\n\n24-bit frame per row: U6, U7, U8 bytes (QA = bit 0)`;
+  $('mxInfo').textContent=`scan row ${on?scan:'-'} of 10   (LR${scan} = 3V3 via Q${ROWQ[scan]}, ROW_G${ROWGATE[scan]} low)\nactive columns: ${cnt}   per-LED current: ${(E.ion/1000).toFixed(2)} mA\n  = (3V3 ${E.v3.toFixed(2)} V - Vf ${A.vf.v} V - 0.1 V) / 470 Ω\naverage over the 10-row scan: ${(S.lit*E.ion*(S.bright/255)/A.mux.v/1000).toFixed(2)} mA total\nLED_OE_N: ${on?'low (enabled)':'high (outputs off)'}\n\n24-bit frame per row: U6, U7, U8 bytes (QA = bit 0)`;
 }
 /* ---- MCU pin table + net explorer ---- */
 const PINROLE={BUILD_ID:'GPIO in (variant strap)',V_SENSE_EN:'GPIO out',VDCID:'core supply',VSW:'DC-DC switch','3V3':'VIO33/VDD33',VBAT_ADC:'ADC in',CHG_EN:'GPIO out',MCU_SCL_TCK:'I2C SCL / TCK',MCU_SDA_TIO:'I2C SDA / TIO',
@@ -810,6 +836,8 @@ function drawCircuit(now){
   const eff=S.lit>0&&['sleep','halt','shutdown'].includes(S.mode)?'idle':S.mode,p=$('cMode');p.textContent=eff;p.style.background='var('+MCOL[eff]+')';
   const w=[];if(E.v3<3.29)w.push('3V3 is below 3.3 V: the XC6206 LDO is in dropout (battery too low for the load), LEDs get dimmer.');
   if(world.usb&&!S.chgEn)w.push('USB is plugged but CHG_EN is low: TP4054 PROG is floating, so it will NOT charge. Firmware must call hal.charger.enable(true).');
+  if(world.erm&&world.pz)w.push('JP1+JP3 both bridge ACT_1 and JP2+JP4 bridge ACT_2: VBAT is shorted onto PIEZO_PLUS (MCU GPIO via 100R). Never fit ERM and piezo jumpers together.');
+  if(!world.erm)w.push('ERM jumpers JP1/JP2 are open: the haptic motor is disconnected, haptic calls do nothing.');
   if(world.sw3!=='i2c')w.push('SW3 is in DBG: IMU and magnetometer are cut off from the MCU.');
   $('cWarn').innerHTML=w.map(t=>`<div class="warnbox">${t}</div>`).join('');
   ckt();drawTree();drawMatrix();
@@ -833,7 +861,7 @@ $('bBtn').onclick=evButton;$('bRaise').onclick=evRaise;$('bShake').onclick=evMot
 $('usb').onchange=e=>{world.usb=e.target.checked;if(S.chgEn)post('charger');};
 $('yaw').oninput=e=>{world.yaw=+e.target.value;};$('pit').oninput=e=>{world.pitch=+e.target.value;};$('rol').oninput=e=>{world.roll=+e.target.value;};
 $('hi').oninput=e=>{world.hi=+e.target.value;};$('temp').oninput=e=>{world.temp=+e.target.value;};
-$('jp1').onchange=e=>{world.jp1=e.target.checked;};$('sw3').onchange=e=>{world.sw3=e.target.value;};
+$('jp1').onchange=e=>{world.jp1=e.target.checked;};$('jerm').onchange=e=>{world.erm=e.target.checked;};$('jpz').onchange=e=>{world.pz=e.target.checked;};$('sw3').onchange=e=>{world.sw3=e.target.value;};
 const setO=(p,r)=>{world.pitch=p;world.roll=r;};
 $('oFlat').onclick=()=>setO(0,0);$('oWrist').onclick=()=>setO(-50,0);$('oVert').onclick=()=>setO(90,0);$('oDown').onclick=()=>setO(0,180);
 $('camReset').onclick=camReset;

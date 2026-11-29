@@ -16,7 +16,7 @@ KEEP = ["Housing_bottom", "Cover_light_shield", "Cradle_plastic", "LIR2032_cell"
 CX = CY = 19.0                       # PCB centre (mm); mesh = PCB + (6, 6)
 
 # ---------- LEDs from the PCB export ----------
-html = (root / "Cheap Watch R2 - Visor PCB.html").read_text(encoding="utf-8", errors="ignore")
+html = (root / "Outputs_Iteration4" / "CheapWatchR2_PCB_Viewer.html").read_text(encoding="utf-8", errors="ignore")
 led = {}
 for m in re.finditer(r'\{"ref":"(D\d+)","x":([-\d.]+),"y":([-\d.]+),"rot":([-\d.]+),"side":"top","footprint":"CW_C2286"', html):
     led[m.group(1)] = (float(m.group(2)), float(m.group(3)), float(m.group(4)))
@@ -33,7 +33,7 @@ for ref, (x, y, rot) in led.items():
         e["bearing"] = bearing(x, y); ring.append(e)
     elif abs(y - 5.6) < 0.2:
         status.append(e)
-    elif ref == "D87":
+    elif x > 24 and y > 14:
         degree = e
     else:
         digits[0 if x < 16.5 else 1 if x < 21.5 else 2].append(e)
@@ -80,7 +80,7 @@ for grp in (ring, status, [degree], *digits):
         pp = pins[e["ref"]]; e["row"] = int(pp["1"][2:]); e["col"] = int(pp["2"][2:])   # anode LRn / cathode LCn
 NET = {"nets": nets,
        "parts": {p["ref"]: [p["part"], p["desc"][:40]] for p in parts if p["footprint"] != "CW_C2286"},
-       "pins": {r: v for r, v in pins.items() if not (r in led and r != "D1")}}
+       "pins": {r: v for r, v in pins.items() if r not in led}}
 leds = {"ring": ring, "segs": segs, "degree": degree, "status": status, "center": [CX, CY]}
 
 # ---------- mesh subset ----------
