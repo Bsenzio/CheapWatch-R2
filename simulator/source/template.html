@@ -264,12 +264,13 @@ MODEL.forEach(p=>{
   PCBG.add(m);allMeshes.push(m);
   if(isLed&&p.r==='lens'){const l=LEDBY[name];l._m=m;m.userData.led=l;
     const cx=(p.bb[0]+p.bb[3])/2-CX, cy=(p.bb[1]+p.bb[4])/2-CY, top=p.bb[5];
-    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:null,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:0,toneMapped:false}));
-    sp.position.set(cx,top+0.25,-cy);sp.scale.set(.1,.1,1);PCBG.add(sp);l._s=sp;}
+    // glow = flat quad lying on the lens top, rotated with the LED and confined to its own cell (never a camera-facing billboard)
+    const sp=new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:null,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:0,toneMapped:false}));
+    sp.position.set(cx,top+0.03,-cy);sp.rotation.y=(l.rot||0)*RAD;sp.scale.set(.1,.1,1);sp.renderOrder=5;PCBG.add(sp);l._s=sp;}
 });
 const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const gr=g.createRadialGradient(32,32,0,32,32,32);
  gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.3,'rgba(255,255,255,.5)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(g.canvas);})();
-LEDS.forEach(l=>{if(l._s)l._s.material.map=glowTex;});
+LEDS.forEach(l=>{if(l._s){l._s.material.map=glowTex;l._s.material.needsUpdate=true;}});
 
 // ---- enclosure parts (from the FreeCAD enclosure model, enclosure frame)
 const COVER_COLORS=[['red','#d01818','Red'],['orange','#f07a10','Orange'],['yellow','#f2c200','Yellow'],['green','#1f9d55','Green'],['blue','#1f5fd6','Blue'],['purple','#7b3fe4','Purple'],['white','#f2f2f2','White'],['gray','#6b7280','Gray'],['black','#16161a','Black']];
@@ -703,7 +704,7 @@ function frame(t){
     const old=bright.get(l);b=old+(b-old)*(fast?1:.8);bright.set(l,b);
     const T=PH[l.g].T,vb=b*GF[l.g]*Math.max(.15,pw);
     if(l._m){const m=l._m.material;m.emissive.copy(T.on);m.emissiveIntensity=vb*3.2;m.color.copy(T.offC).lerp(T.on,vb*.6);}
-    if(l._s){const s=vb>.02?1.0+4.5*vb:.01;l._s.scale.set(s,s,1);l._s.material.color.copy(T.on);l._s.material.opacity=Math.min(1,vb*1.2);}
+    if(l._s){const k=vb>.02?.8+.45*Math.min(1,vb):.01;l._s.scale.set(1.8*k,1.0*k,1);l._s.material.color.copy(T.on);l._s.material.opacity=Math.min(1,vb*1.1);}
   });
   for(const k in cells)cells[k].classList.remove('cur');
   LEDS.forEach(l=>{const d=cells[l.row+','+l.col],b=bright.get(l),T=TYPES[GROUPS[l.g].type];d.style.background=b>.02?`rgb(${mix([13,16,20],T.rgbA,Math.min(1,b)).join(',')})`:'#0d1014';});
