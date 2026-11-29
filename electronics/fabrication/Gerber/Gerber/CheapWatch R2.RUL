@@ -1,0 +1,13 @@
+DRC Rules Export File for PCB: D:\AltiumProjects\CheapWatch R2\CheapWatch R2.PcbDoc
+RuleKind=Clearance|RuleName=Pour clearance|Scope=Board|Minimum=3.94
+RuleKind=Width|RuleName=Width|Scope=Board|Minimum=3.54
+RuleKind=Clearance|RuleName=JLC NPTH to track|Scope=Board|Minimum=7.87
+RuleKind=Clearance|RuleName=JLC PTH to track|Scope=Board|Minimum=11.02
+RuleKind=Clearance|RuleName=JLC pad to track|Scope=Board|Minimum=3.94
+RuleKind=Clearance|RuleName=JLC SMD pad to pad|Scope=Board|Minimum=5.91
+RuleKind=Clearance|RuleName=JLC same net tracks|Scope=Board|Minimum=3.54
+RuleKind=Clearance|RuleName=JLC copper spacing|Scope=Board|Minimum=3.54
+RuleKind=ShortCircuit|RuleName=ShortCircuit|Scope=Board|Allowed=0
+RuleKind=MinimumAnnularRing|RuleName=JLC PTH ring|Scope=Board|Minimum=5.91
+RuleKind=SolderMaskExpansion|RuleName=SolderMaskExpansion|Scope=Board|Minimum=0.00
+RuleKind=MinimumAnnularRing|RuleName=JLC via ring|Scope=Board|Minimum=1.97

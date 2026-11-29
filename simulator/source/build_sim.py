@@ -1,0 +1,10 @@
+# Assembles the self-contained simulator: template.html + leds.json + tools/model.json + tools/enclosure.json + tools/strap_rig.json + three.js (vendor/)
+import json
+rd = lambda p: open(p, encoding="utf-8").read()
+safe = lambda s: s.replace("</script", "<\/script")
+t = rd("template.html")
+t = t.replace("<script>/*THREE*/</script>", "<script>" + safe(rd("vendor/three.min.js")) + "</script>")
+t = t.replace("<script>/*ORBIT*/</script>", "<script>" + safe(rd("vendor/OrbitControls.js")) + "</script>")
+t = t.replace("__LEDS__", rd("leds.json")).replace("__MODEL__", rd("tools/model.json")).replace("__ENC__", rd("tools/enclosure.json")).replace("__RIG__", rd("tools/strap_rig.json"))
+open("CheapWatch_LED_Daylight_Simulator.html", "w", encoding="utf-8").write(t)
+print("written", len(t) // 1024, "KB")

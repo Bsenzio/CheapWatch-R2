@@ -1,0 +1,19 @@
+----------------------------------------------------------------------------------------------------------------------------------
+NCDrill File Report For: CheapWatch R2.PcbDoc   29/11/2026  02:37:57 a. m.
+----------------------------------------------------------------------------------------------------------------------------------
+
+Layer Pair : Top Layer to Bottom Layer
+ASCII RoundHoles File : CheapWatch R2-RoundHoles.TXT
+ASCII SlotHoles File : CheapWatch R2-SlotHoles.TXT
+
+Tool       Hole Size               Hole Tolerance               Hole Type       Hole Count   Plated         Tool Travel
+----------------------------------------------------------------------------------------------------------------------------------
+T1      0.3mm (12mil)                                             Round             439       PTH        647.12mm (25.48inch)
+T2      0.6mm (24mil)           +/-0mm (0mil)                     Slot              4         PTH        37.45mm (1.47inch)
+T3      0.7mm (28mil)           +/-0mm (0mil)                     Round             2         PTH        5.78mm (0.23inch)
+T4      0.9mm (35mil)                                             Round             2         PTH        3.00mm (0.12inch)
+T5      0.45mm (18mil)                                            Round             4         NPTH       21.39mm (0.84inch)
+----------------------------------------------------------------------------------------------------------------------------------
+Totals                                                                              451
+
+Total Processing Time (hh:mm:ss) : 00:00:00

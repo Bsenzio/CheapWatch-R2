@@ -1,0 +1,41 @@
+Refs,Qty/board,Part,LCSC,JLC class,Package,Side,Unit USD (@5),Price source,Stock,Change vs old BOM,Line USD (5 boards)
+U3,1,CH592F BLE MCU,C39831287,Extended,QFN-28 4x4,Top,0.8409,verified 2026-11-18,23091 (2026-11-18),same,4.20
+Y1,1,X201632MMB4SI 32 MHz,C383840,Extended,SMD2016-4P,Top,0.1045,verified 2026-11-18,39994 (2026-11-18),same,0.52
+U4,1,SC7A20HTR accel,C19274408,Extended,LGA-12,Top,0.2761,verified 2026-11-18,92084 (2026-11-18),same (was U2),1.38
+U5,1,MMC5603NJ mag,C404328,Extended,WLP-4,Top,0.2703,verified 2026-11-18,28702 (2026-11-18),same (was U3),1.35
+"U6,U7,U8",3,74HC595BQ shift reg,C730243,Extended,DHVQFN-16,Top,0.1839,"Gate2 @5, 2026-11-18",137599 (2026-11-18),CHANGED qty 2->3,2.76
+D2-D92,91,KT-0603R red LED,C2286,Basic,0603,Top,0.0077,verified 2026-11-18,8710611 (2026-11-18),same,3.50
+U1,1,XC6206P332MR-G 3.3V LDO,C5446,Basic,SOT-23,Bottom,0.1393,verified 2026-11-18,n/a,same part as 8-builds; Gate2 had 3.0V C5148691,0.70
+U2,1,TP4054 Li-ion charger,C668215,Extended,SOT-23-5,Bottom,0.0388,verified 2026-11-18,75980 (2026-11-18),same,0.19
+"Q1,Q2,Q5",3,AO3400A N-MOSFET,C20917,Basic,SOT-23,Bottom,0.083,verified 2026-11-18,1128425 (2026-11-18),"CHANGED qty 1->3 (charge prog, ERM, VBAT sense)",1.25
+"Q3,Q4,Q6-Q15",12,AO3401A P-MOSFET,C15127,n/a,SOT-23,Bottom,0.03,ESTIMATE-unverified,n/a,NEW (power path + 10 LED row drivers),1.80
+D93,1,1N4148WS,C2128,Basic,SOD-323,Bottom,0.0112,verified 2026-11-18,3634135 (2026-11-18),same (ERM flyback),0.06
+"D94,D95,D98-D101",6,B5819WS Schottky,C22624,Extended,SOD-323,Bottom,0.0258,verified 2026-11-18,n/a,CHANGED qty 1->6 (coil bridge + OR-ing),0.77
+D96,1,JED323-5V-C ESD,C2982320,Extended,SOD-523,Bottom,0.037,verified 2026-11-18,n/a,same,0.18
+D97,1,MM3Z5V6 zener,C123918,n/a,SOD-323,Bottom,0.0146,verified 2026-11-18,n/a,NEW vs pad-only build,0.07
+D1,1,USBLC6-2SC6 ESD,(LCSC# to add),Extended,SOT-23-6,Bottom,0.1,ESTIMATE-unverified,n/a,NEW,0.50
+USB1,1,TYPE-C 16PIN 2MD(073),(LCSC# to add),Extended,USB-C SMD,Bottom,0.08,ESTIMATE-unverified,n/a,NEW (not in old BOM),0.40
+L1,1,22 uH inductor,C167732,n/a,SMD,Bottom,0.05,ESTIMATE-unverified,n/a,NEW (CH592 DC-DC),0.25
+"SW1,SW2",2,TS-1088C-02026 button,C455278,Extended,SMD 4x3,Bottom,0.0692,verified 2026-11-18,2570 (2026-11-18),CHANGED qty 1->2 (BOOT + RESET),0.69
+SW3,1,YSS18-SSX2CG01,(LCSC# to add),n/a,6-pin SMD,Bottom,0.1,ESTIMATE-unverified,n/a,"NEW (switch, role not in old BOM)",0.50
+"J1,J2,J3",3,BM02B-SRSS-TB 2-pin,C160388,Extended,JST SH 1.0 SMD,Bottom,0.15,ESTIMATE-unverified,n/a,CHANGED (old: SH1.0 C56379569 x2 @0.0211),2.25
+RT1,1,NCP15XH103F03RC NTC,C77131,Extended,0402,Bottom,0.0166,verified 2026-11-18,298393 (2026-11-18),same,0.08
+"C1,C2,C3,C4,C7,C8",6,1 uF,C52923,Basic,0402,Top/Bottom,0.0056,verified 2026-11-18,n/a,CHANGED qty 4->6,0.17
+"C5,C10,C14,C15,C16,C17",6,100 nF,C1525,Basic,0402,Top/Bottom,0.0024,verified 2026-11-18,n/a,CHANGED qty 10->6,0.07
+"C6,C9",2,2.2 uF,C12530,Basic,0402,Top/Bottom,0.01,ESTIMATE-unverified,n/a,NEW value,0.10
+C11,1,4.7 uF,C318563,n/a,0603,Top,0.012,ESTIMATE-unverified,n/a,NEW value,0.06
+C12,1,100 uF 1206,C15008,Basic,1206,Bottom,0.095,verified 2026-11-18,n/a,same,0.47
+C13,1,10 uF,C19702,Basic,0603,Bottom,0.017,verified 2026-11-18,n/a,CHANGED qty 3->1,0.09
+"R5,R13,R16-R19,R32-R41",16,100 k,C25741,Basic,0402,Top/Bottom,0.0009,verified 2026-11-18,n/a,CHANGED qty 3->16,0.07
+"R1-R4,R6,R7,R20,R21,R42",9,10 k,C25744,Basic,0402,Top/Bottom,0.0015,verified 2026-11-18,n/a,CHANGED qty 6->9,0.07
+"R8,R9",2,5.1 k (CC1/CC2),(LCSC# to add),Basic,0402,Bottom,0.0015,ESTIMATE-unverified,n/a,NEW (USB-C),0.01
+"R12,R14,R15",3,100 R,C25076,Basic,0402,Top/Bottom,0.0012,verified 2026-11-18,n/a,CHANGED qty 10->3,0.02
+R22-R31,10,470 R (LED sinks),C25117,Basic,0402,Top,0.0012,ESTIMATE-unverified,n/a,NEW,0.06
+"R10,R11",2,4.7 k (I2C),C25900,Basic,0402,Top,0.0017,verified 2026-11-18,n/a,same,0.02
+JP1,1,Solder jumper (BUILD_ID),-,-,pad,Bottom,0,,-,NEW,0.00
+"CP1,CP2",2,Coil contact pad (copper),-,-,pad,Bottom,0,,-,replaces BWCD pogo pins C2826547 on watch,0.00
+AE1,1,WCH PCB antenna (copper),-,-,trace,Top,0,,-,same,0.00
+
+TOTAL parts for 5 boards (USD),,,,,,,,,,,24.63
+of which unverified estimates,,,,,,,,,,,5.93
+"Not included: LiPo cell with protection, ERM motor or piezo, cables, coil/dock hardware",,,,,,,,,,,

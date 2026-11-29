@@ -1,0 +1,12 @@
+Item,"2-layer (USD, 5 units)","4-layer (USD, 5 units)",Basis
+Parts (LCSC) - current BOM,24.63,24.63,CheapWatchR2_BOM_Current.csv; 5.93 of it is unverified estimate
+ERM motor 0720 (5),3.28,3.28,old sheet 0.6565 each; swap for piezo FT-12T 0.86 total
+JLC setup + stencil,9.71,9.71,old sheet 8.18 + 1.53
+JLC extended-part fee (13 types x 3.07),39.91,39.91,ESTIMATE: old sheet had 5 types; current BOM has about 13 extended parts
+JLC X-ray (QFN/LGA/WLP),12.30,12.30,old sheet
+JLC SMT joints + motor hand-solder,6.55,6.55,old sheet 2.81 + 3.74
+Subtotal components + assembly (comparable to old 68.99),96.38,96.38,"old sheet: 68.99 (ERM, 5 boards)"
+Bare PCB (5 pcs),17.50,about 25.50,"2-layer: old sheet [E]; 4-layer: ESTIMATE +about 8, confirm with JLCPCB quote"
+LiPo cell with protection (5),8.10,8.10,"old sheet [E]; current design has NO protection IC, so cell must be protected"
+TOTAL 5 watches,121.98,129.98,all values include estimates; not a quote
+Per watch,24.40,26.00,

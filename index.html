@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CheapWatch R2 Hub</title>
+<style>
+:root{--bg:#0d1115;--panel:#151b21;--line:#26303a;--tx:#dfe6ee;--mut:#8a97a6;--acc:#ff5a3c;--acc2:#4fd18b}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.5 system-ui,Segoe UI,Roboto,sans-serif}
+body{display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:20px;padding:0 16px;background:var(--panel);border-bottom:1px solid var(--line);flex:none;overflow-x:auto}
+.brand{font-weight:700;letter-spacing:.3px;white-space:nowrap;padding:12px 0}
+.brand b{color:var(--acc)}
+nav{display:flex;gap:2px}
+nav button{background:none;border:0;color:var(--mut);font:inherit;font-weight:600;padding:14px 16px;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+nav button:hover{color:var(--tx)}
+nav button.on{color:var(--tx);border-bottom-color:var(--acc)}
+main{flex:1;min-height:0;position:relative}
+.tab{position:absolute;inset:0;display:none;flex-direction:column}
+.tab.on{display:flex}
+.sub{display:flex;gap:6px;padding:8px 16px;background:#10151a;border-bottom:1px solid var(--line);flex:none;flex-wrap:wrap;align-items:center}
+.sub button,.sub a{background:var(--panel);border:1px solid var(--line);color:var(--tx);font:inherit;font-size:13px;padding:5px 12px;border-radius:6px;cursor:pointer;text-decoration:none}
+.sub button.on{border-color:var(--acc);color:var(--acc)}
+.sub .sp{flex:1}
+.pane{display:none;flex:1;min-height:0}
+.pane.on{display:flex}
+iframe{flex:1;width:100%;height:100%;border:0;background:#000}
+.page{flex:1;overflow:auto;padding:24px 16px 48px}
+.wrap{max-width:1000px;margin:0 auto}
+h1{font-size:28px;margin:0 0 6px}
+h2{font-size:17px;margin:28px 0 10px;color:var(--acc2)}
+p.lead{color:var(--mut);margin:0 0 20px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;cursor:pointer}
+.card:hover{border-color:var(--acc)}
+.card h3{margin:0 0 4px;font-size:16px}
+.card p{margin:0;color:var(--mut);font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+th{color:var(--mut);font-weight:600}
+a{color:#7fb8ff}
+code{background:#0a0e12;padding:1px 5px;border-radius:4px;font-size:12px}
+.imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.imgs img{width:100%;border:1px solid var(--line);border-radius:8px;background:#000}
+.imgs figcaption{color:var(--mut);font-size:12px;margin-top:2px}
+.imgs figure{margin:0}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:14px}
+.seg button{background:var(--panel);border:0;color:var(--mut);font:inherit;font-weight:600;padding:8px 14px;cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--acc);color:#fff}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.dlc{display:block;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;text-decoration:none;color:var(--tx)}
+.dlc:hover{border-color:var(--acc2)}
+.dlc b{display:block}.dlc span{color:var(--mut);font-size:12.5px}
+.dlc.hide{display:none}
+@media(max-width:600px){nav button{padding:12px 10px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Cheap<b>Watch</b> R2</div>
+  <nav id="nav">
+    <button data-t="home">Overview</button>
+    <button data-t="mech">Mechanical</button>
+    <button data-t="elec">Electronics</button>
+    <button data-t="sim">Simulator</button>
+    <button data-t="docs">Docs &amp; Files</button>
+  </nav>
+</header>
+<main>
+
+<!-- OVERVIEW -->
+<section class="tab" id="t-home"><div class="page"><div class="wrap">
+  <h1>CheapWatch R2</h1>
+  <p class="lead">Low-cost LED watch: 64-LED matrix, CH592F BLE MCU, LSM6DS3 + MMC5603 sensors, USB-C charging, ERM haptics. Mechanical, electronics and daylight simulation in one place.</p>
+  <div class="grid">
+    <div class="card" data-go="mech"><h3>Mechanical</h3><p>Interactive 3D viewer of the enclosure, straps and PCBA, plus STEP files and FreeCAD source.</p></div>
+    <div class="card" data-go="elec"><h3>Electronics</h3><p>PCB viewer (3D, layers, schematics), schematic PDFs, Gerbers, JLCPCB BOM/CPL and Altium sources.</p></div>
+    <div class="card" data-go="sim"><h3>Simulator</h3><p>Place the watch on a wrist and test LED visibility in daylight.</p></div>
+    <div class="card" data-go="docs"><h3>Docs &amp; Files</h3><p>Design brief, project status, handoff notes and presentations.</p></div>
+  </div>
+  <h2>Design snapshot (Iteration 4)</h2>
+  <table>
+    <tr><th>Main variant</th><td>CW-64-USB-ERM (64 LEDs, USB-C, ERM motor)</td></tr>
+    <tr><th>PCB</th><td>4 layers (Top signal+GND, Mid2 3V3, Mid1 GND, Bottom signal+GND), ~1.6 mm, 38 mm OD</td></tr>
+    <tr><th>Enclosure</th><td>40.6 mm OD, 9.6 mm tall, LIR2032 cell, 0720 ERM motor</td></tr>
+    <tr><th>Checks</th><td>DRC 0, unrouted 0, 201 components in schematic and PCB</td></tr>
+    <tr><th>Variants</th><td>12 (32/64 LEDs &times; USB/Wireless/Battery &times; ERM/PZ)</td></tr>
+  </table>
+  <p style="color:var(--mut);font-size:12px;margin-top:20px">Note: per the handoff notes, variant DNP entries still need an audit before ordering from JLCPCB.</p>
+</div></div></section>
+
+<!-- MECHANICAL -->
+<section class="tab" id="t-mech">
+  <div class="sub" data-group="mech">
+    <button data-p="mech-viewer" class="on">3D Viewer</button>
+    <button data-p="mech-files">Renders &amp; Files</button>
+    <span class="sp"></span>
+    <a href="mechanical/viewer/CheapWatchR2_Enclosure_Viewer.html" target="_blank">Open full screen &#8599;</a>
+  </div>
+  <div class="pane on" id="p-mech-viewer"><iframe data-src="mechanical/viewer/CheapWatchR2_Enclosure_Viewer.html" title="Enclosure viewer" allowfullscreen></iframe></div>
+  <div class="pane" id="p-mech-files"><div class="page"><div class="wrap">
+    <h2 style="margin-top:0">Renders</h2>
+    <div class="imgs">
+      <figure><img loading="lazy" src="mechanical/renders/iso.png" alt=""><figcaption>Isometric</figcaption></figure>
+      <figure><img loading="lazy" src="mechanical/renders/exploded.png" alt=""><figcaption>Exploded</figcaption></figure>
+      <figure><img loading="lazy" src="mechanical/renders/section.png" alt=""><figcaption>Section</figcaption></figure>
+      <figure><img loading="lazy" src="mechanical/renders/top.png" alt=""><figcaption>Top</figcaption></figure>
+      <figure><img loading="lazy" src="mechanical/renders/bottom.png" alt=""><figcaption>Bottom</figcaption></figure>
+      <figure><img loading="lazy" src="mechanical/renders/faceplate_windows.png" alt=""><figcaption>Faceplate windows</figcaption></figure>
+    </div>
+    <h2>Files</h2>
+    <table>
+      <tr><td><a href="mechanical/step/">mechanical/step/</a></td><td>Individual STEP parts (housing, cradle, faceplate, lens, straps, cell, motor, wires&hellip;)</td></tr>
+      <tr><td><a href="mechanical/step/Large_STEP_files.zip">Large_STEP_files.zip</a></td><td>Full assembly + PCBA top/bottom parts (zipped, 36 MB)</td></tr>
+      <tr><td><a href="mechanical/source/CheapWatchR2_Enclosure.FCStd">CheapWatchR2_Enclosure.FCStd</a></td><td>FreeCAD source</td></tr>
+      <tr><td><a href="mechanical/source/">mechanical/source/</a></td><td>Build scripts (enclosure, faceplate, straps, mesh export), strap rig, collision report</td></tr>
+    </table>
+  </div></div></div>
+</section>
+
+<!-- ELECTRONICS -->
+<section class="tab" id="t-elec">
+  <div class="sub" data-group="elec">
+    <button data-p="elec-viewer" class="on">PCB Viewer</button>
+    <button data-p="elec-sch">Schematics (PDF)</button>
+    <button data-p="elec-files">BOM, Fab &amp; Sources</button>
+    <span class="sp"></span>
+    <a href="electronics/viewer/CheapWatchR2_PCB_Viewer.html" target="_blank">Open viewer full screen &#8599;</a>
+  </div>
+  <div class="pane on" id="p-elec-viewer"><iframe data-src="electronics/viewer/CheapWatchR2_PCB_Viewer.html" title="PCB viewer" allowfullscreen></iframe></div>
+  <div class="pane" id="p-elec-sch"><iframe data-src="electronics/schematics/CheapWatchR2_Schematics.pdf" title="Schematics"></iframe></div>
+  <div class="pane" id="p-elec-files"><div class="page"><div class="wrap">
+    <h2 style="margin-top:0">Individual schematic sheets</h2>
+    <table>
+      <tr><td><a href="electronics/schematics/00_Index.pdf">00 Index</a></td><td><a href="electronics/schematics/10_BlockDiagram.pdf">10 Block diagram</a></td><td><a href="electronics/schematics/11_PowerBattery.pdf">11 Power &amp; battery</a></td><td><a href="electronics/schematics/12_ChargeInputs.pdf">12 Charge inputs</a></td></tr>
+      <tr><td><a href="electronics/schematics/13_MCU_RF.pdf">13 MCU &amp; RF</a></td><td><a href="electronics/schematics/14_Sensors.pdf">14 Sensors</a></td><td><a href="electronics/schematics/15_Haptics.pdf">15 Haptics</a></td><td><a href="electronics/schematics/16_LEDDrivers.pdf">16 LED drivers</a></td></tr>
+      <tr><td><a href="electronics/schematics/17_LEDMatrix.pdf">17 LED matrix</a></td><td><a href="electronics/schematics/CheapWatchR2_Schematics.pdf">All sheets (one PDF)</a></td><td></td><td></td></tr>
+    </table>
+    <h2>Fabrication &amp; reports</h2>
+    <table>
+      <tr><td><a href="electronics/fabrication/CheapWatch_R2_JLCPCB.zip">CheapWatch_R2_JLCPCB.zip</a></td><td>Gerbers + drill for JLCPCB</td></tr>
+      <tr><td><a href="electronics/fabrication/CheapWatch_R2_JLCPCB_PCBA.zip">CheapWatch_R2_JLCPCB_PCBA.zip</a></td><td>Gerbers + BOM + CPL for assembly</td></tr>
+      <tr><td><a href="electronics/fabrication/CheapWatchR2_Gerber_Layers.pdf">Gerber layers PDF</a></td><td>Layer-by-layer plots</td></tr>
+      <tr><td><a href="electronics/fabrication/CheapWatchR2_DRC_ERC_Report.html">DRC / ERC report</a></td><td>Design rule and electrical rule checks</td></tr>
+      <tr><td><a href="electronics/fabrication/3D/">3D export</a></td><td>PCBA STEP, 3D view PDF and PNGs</td></tr>
+      <tr><td><a href="electronics/fabrication/Gerber/">Gerber/</a></td><td>Raw Gerber, NC drill, ASCII, IPC-2581</td></tr>
+    </table>
+    <h2>BOM</h2>
+    <table>
+      <tr><td><a href="electronics/bom/BOM_JLCPCB/">BOM_JLCPCB/</a></td><td>JLCPCB BOM/CPL for the main variant and each of the 12 variants, DNP list, parts check</td></tr>
+      <tr><td><a href="electronics/bom/CheapWatchR2_BOM_Current.csv">BOM_Current.csv</a></td><td>Reference BOM, <a href="electronics/bom/CheapWatchR2_Cost_5units_2L_vs_4L.csv">cost comparison</a>, <a href="electronics/bom/CheapWatchR2_BOM_Changes.md">changes</a></td></tr>
+    </table>
+    <h2>Altium sources</h2>
+    <table>
+      <tr><td><a href="electronics/altium/pcb/">pcb/</a></td><td>Project (<code>CheapWatch R2.PrjPcb</code>) and board</td></tr>
+      <tr><td><a href="electronics/altium/schematic/">schematic/</a></td><td>All SchDoc sheets</td></tr>
+      <tr><td><a href="electronics/altium/libraries/">libraries/</a></td><td>Schematic and footprint libraries</td></tr>
+    </table>
+    <p style="color:var(--mut);font-size:12px">To open the project in Altium, keep the sheets and board together: copy the files from <code>schematic/</code>, <code>pcb/</code> and <code>libraries/</code> into one folder.</p>
+  </div></div></div>
+</section>
+
+<!-- SIMULATOR -->
+<section class="tab" id="t-sim">
+  <div class="sub"><span style="color:var(--mut);font-size:13px">LED &amp; daylight simulator</span><span class="sp"></span>
+    <a href="simulator/CheapWatch_LED_Daylight_Simulator.html" target="_blank">Open full screen &#8599;</a></div>
+  <div class="pane on"><iframe data-src="simulator/CheapWatch_LED_Daylight_Simulator.html" title="Simulator" allowfullscreen></iframe></div>
+</section>
+
+<!-- DOCS -->
+<section class="tab" id="t-docs"><div class="page"><div class="wrap">
+  <h1>Docs &amp; Files</h1>
+  <h2>Downloads</h2>
+  <div class="seg" id="dlseg">
+    <button data-f="all" class="on">Everything</button>
+    <button data-f="elec">Electronics</button>
+    <button data-f="mech">Mechanical</button>
+    <button data-f="jlc">JLCPCB / JLC3DP ready</button>
+  </div>
+  <div class="dl">
+    <a class="dlc" data-k="all" href="downloads/CheapWatchR2_Full_Project.zip" download><b>Entire project</b><span>Electronics + mechanical + simulator + docs &middot; 86 MB</span></a>
+    <a class="dlc" data-k="elec" href="downloads/CheapWatchR2_Electronics.zip" download><b>Electronics package</b><span>Altium sources, schematics, Gerbers, BOM/CPL, PCB viewer &middot; 33 MB</span></a>
+    <a class="dlc" data-k="mech" href="downloads/CheapWatchR2_Mechanical.zip" download><b>Mechanical package</b><span>STEP, STL, FreeCAD source, renders, 3D viewer &middot; 44 MB</span></a>
+    <a class="dlc" data-k="jlc elec" href="downloads/JLCPCB_PCB_Gerbers.zip" download><b>JLCPCB: PCB Gerbers</b><span>Gerber + drill zip, upload at jlcpcb.com/quote &middot; 175 KB</span></a>
+    <a class="dlc" data-k="jlc elec" href="downloads/JLCPCB_PCBA_Gerbers_BOM_CPL.zip" download><b>JLCPCB: PCB assembly</b><span>Gerbers + BOM + CPL (main variant CW-64-USB-ERM) &middot; 178 KB</span></a>
+    <a class="dlc" data-k="jlc mech" href="downloads/JLC3DP_Enclosure_STEP.zip" download><b>JLC3DP: enclosure STEP</b><span>Housing, cradle, faceplate, lens, cover, straps &middot; 1.2 MB</span></a>
+    <a class="dlc" data-k="jlc mech" href="downloads/JLC3DP_Enclosure_STL.zip" download><b>JLC3DP: enclosure STL</b><span>Same printable parts as STL &middot; 273 KB</span></a>
+  </div>
+  <p style="color:var(--mut);font-size:12px">Variant-specific BOM/CPL for all 12 variants are inside the electronics package (<code>electronics/bom/BOM_JLCPCB/</code>). JLCPCB assembly: check the DNP audit note on the Overview tab first.</p>
+  <h2>Project documents</h2>
+  <table>
+    <tr><td><a href="docs/DESIGN_BRIEF.md">DESIGN_BRIEF.md</a></td><td>Original design brief</td></tr>
+    <tr><td><a href="docs/ESTADO_PROYECTO.md">ESTADO_PROYECTO.md</a></td><td>Project status (Spanish)</td></tr>
+    <tr><td><a href="docs/CheapWatchR2_OnePCB_EN.html">One-PCB presentation (EN)</a></td><td>Concept presentation</td></tr>
+    <tr><td><a href="docs/CheapWatchR2_Variantes_ES.html">Variants (ES)</a></td><td>Variant overview</td></tr>
+  </table>
+  <h2>Repository layout</h2>
+  <pre style="background:var(--panel);padding:14px;border-radius:8px;overflow:auto;font-size:12.5px">index.html            this page
+mechanical/           viewer/  step/  renders/  source/ (FreeCAD + scripts)
+electronics/          viewer/  schematics/  fabrication/  bom/  altium/
+downloads/            ready-made zips (full, electronics, mechanical, JLCPCB, JLC3DP)
+simulator/            standalone simulator + source/ (build scripts, model data)
+docs/                 briefs, status, presentations</pre>
+</div></div></section>
+
+</main>
+<script>
+(function(){
+  var tabs=document.querySelectorAll('.tab'), btns=document.querySelectorAll('#nav button');
+  function loadFrames(root){root.querySelectorAll('.pane.on iframe[data-src]').forEach(function(f){f.src=f.dataset.src;f.removeAttribute('data-src')})}
+  function show(t){
+    if(!document.getElementById('t-'+t))t='home';
+    tabs.forEach(function(s){s.classList.toggle('on',s.id==='t-'+t)});
+    btns.forEach(function(b){b.classList.toggle('on',b.dataset.t===t)});
+    loadFrames(document.getElementById('t-'+t));
+    try{history.replaceState(null,'','#'+t)}catch(e){}
+  }
+  btns.forEach(function(b){b.onclick=function(){show(b.dataset.t)}});
+  document.querySelectorAll('[data-go]').forEach(function(c){c.onclick=function(){show(c.dataset.go)}});
+  document.querySelectorAll('.sub[data-group]').forEach(function(sub){
+    sub.querySelectorAll('button').forEach(function(b){b.onclick=function(){
+      var tab=sub.parentNode;
+      sub.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});
+      tab.querySelectorAll('.pane').forEach(function(p){p.classList.toggle('on',p.id==='p-'+b.dataset.p)});
+      loadFrames(tab);
+    }});
+  });
+  var seg=document.querySelectorAll('#dlseg button');
+  seg.forEach(function(b){b.onclick=function(){
+    seg.forEach(function(x){x.classList.toggle('on',x===b)});
+    document.querySelectorAll('.dlc').forEach(function(c){
+      c.classList.toggle('hide',b.dataset.f!=='all'&&c.dataset.k.split(' ').indexOf(b.dataset.f)<0&&!(b.dataset.f==='jlc'&&false));
+    });
+  }});
+  show((location.hash||'#home').slice(1));
+})();
+</script>
+</body>
+</html>
