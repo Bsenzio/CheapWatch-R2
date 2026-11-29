@@ -85,7 +85,7 @@ body.he td,body.he th{text-align:right}
   <p class="lead" data-he="שעון LED זול: מטריצת 64 נוריות, מעבד CH592F עם BLE, חיישני LSM6DS3 ו-MMC5603, טעינת USB-C ורטט ERM. מכאניקה, אלקטרוניקה וסימולציה במקום אחד.">Low-cost LED watch: 64-LED matrix, CH592F BLE MCU, LSM6DS3 + MMC5603 sensors, USB-C charging, ERM haptics. Mechanical, electronics and daylight simulation in one place.</p>
   <div class="grid">
     <div class="card" data-go="mech"><h3 data-he="מכאניקה">Mechanical</h3><p data-he="מציג תלת־ממד אינטראקטיבי של המארז, הרצועות וה-PCBA, וכן קובצי STEP ומקור FreeCAD.">Interactive 3D viewer of the enclosure, straps and PCBA, plus STEP files and FreeCAD source.</p></div>
-    <div class="card" data-go="elec"><h3 data-he="אלקטרוניקה">Electronics</h3><p data-he="מציג PCB (תלת־ממד, שכבות, סכמות), קובצי PDF של הסכמות, Gerber, BOM/CPL ל-JLCPCB וקובצי מקור.">PCB viewer (3D, layers, schematics), schematic PDFs, Gerbers, JLCPCB BOM/CPL and Altium sources.</p></div>
+    <div class="card" data-go="elec"><h3 data-he="אלקטרוניקה">Electronics</h3><p data-he="מציג PCB (תלת־ממד, שכבות, סכמות), קובצי PDF של הסכמות, Gerber, BOM/CPL ל-JLCPCB וקובצי מקור.">PCB viewer (board, 3D, schematic, DRC / ERC report), schematic PDFs, Gerbers, JLCPCB BOM/CPL and Altium sources.</p></div>
     <div class="card" data-go="sim"><h3 data-he="סימולטור">Simulator</h3><p data-he="מניחים את השעון על פרק היד ובודקים את נראות הנוריות באור יום.">Place the watch on a wrist and test LED visibility in daylight.</p></div>
     <div class="card" data-go="docs"><h3 data-he="מסמכים וקבצים">Docs &amp; Files</h3><p data-he="דרישות המוצר, מצגת והורדות.">Product requirements, presentation and downloads.</p></div>
   </div>
@@ -133,15 +133,11 @@ body.he td,body.he th{text-align:right}
 <section class="tab" id="t-elec">
   <div class="sub" data-group="elec">
     <button data-p="elec-viewer" class="on" data-he="מציג PCB">PCB Viewer</button>
-    <button data-p="elec-sch" data-he="סכמות (PDF)">Schematics (PDF)</button>
-    <button data-p="elec-drc" data-he="דוח DRC / ERC">DRC / ERC report</button>
     <button data-p="elec-files" data-he="BOM, ייצור ומקורות">BOM, Fab &amp; Sources</button>
     <span class="sp"></span>
     <a href="electronics/viewer/CheapWatchR2_PCB_Viewer.html" target="_blank">Open viewer full screen &#8599;</a>
   </div>
   <div class="pane on" id="p-elec-viewer"><iframe data-src="electronics/viewer/CheapWatchR2_PCB_Viewer.html" title="PCB viewer" allowfullscreen></iframe></div>
-  <div class="pane" id="p-elec-sch"><iframe data-src="electronics/schematics/CheapWatchR2_Schematics.pdf" title="Schematics"></iframe></div>
-  <div class="pane" id="p-elec-drc"><iframe data-src="electronics/fabrication/CheapWatchR2_DRC_ERC_Report.html" title="DRC and ERC report"></iframe></div>
   <div class="pane" id="p-elec-files"><div class="page"><div class="wrap">
     <h2 style="margin-top:0">Individual schematic sheets</h2>
     <table>
