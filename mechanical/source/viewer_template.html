@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CheapWatch R2 Enclosure Viewer</title>
+<style>
+:root{--bg:#e9ecf1;--panel:#ffffffee;--ink:#1c2230;--mut:#5b6475;--line:#c3c9d6;--acc:#1f5fd6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171a21;--panel:#222733ee;--ink:#e8ecf4;--mut:#9aa4b8;--line:#3a4256;--acc:#6aa0ff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171a21;--panel:#222733ee;--ink:#e8ecf4;--mut:#9aa4b8;--line:#3a4256;--acc:#6aa0ff;color-scheme:dark}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px/1.35 system-ui,Segoe UI,Roboto,sans-serif;overflow:hidden}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+.panel{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;backdrop-filter:blur(4px)}
+#top{left:10px;top:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+button{padding:5px 10px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:6px;cursor:pointer;font:inherit}
+button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.sep{width:1px;height:20px;background:var(--line);margin:0 4px}
+.sw{width:20px;height:20px;border-radius:50%;border:2px solid transparent;padding:0;cursor:pointer;box-shadow:inset 0 0 0 1px #0004}
+.sw.on{border-color:var(--acc)}
+label.t{display:flex;gap:6px;align-items:center;color:var(--mut)}
+#side{left:10px;top:64px;width:250px;max-height:calc(100% - 90px);overflow:auto}
+#side h4{margin:2px 0 6px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+#side table{border-collapse:collapse;width:100%}#side td{padding:2px 0;border-bottom:1px solid var(--line);vertical-align:top}
+#side td.v{text-align:right;white-space:nowrap;padding-left:8px;font-variant-numeric:tabular-nums}
+#tip{position:absolute;pointer-events:none;display:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:12px}
+#info{right:10px;bottom:10px;max-width:340px;color:var(--mut);font-size:12px}
+.dim{position:absolute;pointer-events:none;font-size:11.5px;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap;transform:translate(8px,-50%)}
+.dim.L{transform:translate(calc(-100% - 8px),-50%)}
+.mm{position:absolute;pointer-events:none;font-size:12px;background:var(--acc);color:#fff;border-radius:4px;padding:2px 7px;white-space:nowrap;transform:translate(-50%,-130%)}
+#load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--mut)}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="load">Loading 3D model…</div>
+<div id="top" class="panel">
+ <b>CheapWatch R2</b><span class="sep"></span>
+ <span id="views"></span><span class="sep"></span>
+ <span style="color:var(--mut)">Cover</span><span id="coverSw"></span>
+ <span style="color:var(--mut)">Faceplate</span><span id="fpSw"></span><span class="sep"></span>
+ <button id="measure">Measure</button><button id="clear">Clear</button><button id="partsBtn" class="on">Parts</button><span class="sep"></span><label class="t"><input type="checkbox" id="strapsOn"> Straps</label><label class="t"><input type="checkbox" id="usbOn"> USB cable</label><label class="t">Bend <input type="range" id="bend" min="0" max="100" value="100" style="width:90px"><span id="bendv">100%</span></label><label class="t"><input type="checkbox" id="wristOn" checked> Wrist</label>
+ <label class="t"><input type="checkbox" id="dims" checked> Thickness callouts (exploded)</label>
+</div>
+<div id="side" class="panel"><h4>Parts &amp; thickness</h4><table id="parts"></table></div>
+<div id="info" class="panel">Drag = rotate · wheel = zoom · right-drag = pan. <b>Measure</b>: click two points on the model (mm). Thickness values are the Z size of each part; sheet values are nominal.</div>
+<div id="tip"></div><div id="labels"></div>
+<script>/*THREE*/</script><script>/*ORBIT*/</script>
+<script>
+const STRAP=__STRAP__;
+const B64={meta:"__META__",v:"__V__",i:"__I__"};
+async function unz(b64){const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));const s=new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'));return new Response(s).arrayBuffer()}
+const NAMES={Housing_bottom:'Bottom housing',Cover_light_shield:'Cover / light shield',Cradle_plastic:'Battery cradle',LIR2032_cell:'LIR2032 cell',ERM_motor_0720:'ERM motor Ø7',PCB_envelope:'PCB (FR-4)',PCBA_top_parts:'Top-side parts',PCBA_bottom_parts:'Bottom-side parts',Faceplate_black:'Faceplate (opaque film)',Clear_lens:'Clear lens (holds faceplate)',J1_J2_header_reference_DNP:'J1/J2 headers (DNP ref.)',Solder_joints:'Solder joints',USB_plug_reference:'USB-C plug + cable (reference)'};
+const NOMINAL={USB_plug_reference:'overmold 9.0 × 3.0 × 12 · shell 8.3 × 2.5',Faceplate_black:'0.25 stencil sheet',Clear_lens:'0.80 lens + 0.90 knob',Cradle_plastic:'plate 1.70 · skirt 3.40',Cover_light_shield:'wall 4.00 · plate 0.90 · bezel +0.90',Housing_bottom:'floor 0.80 · PCB ledge at 6.00',PCB_envelope:'1.60'};
+const COL={Housing_bottom:0x26262b,Cover_light_shield:0xd01818,Cradle_plastic:0xe9e5cc,LIR2032_cell:0xaab0c0,ERM_motor_0720:0xd89a00,PCB_envelope:0x0e7d2e,PCBA_top_parts:0x2a2a30,PCBA_bottom_parts:0x6a6a78,J1_J2_header_reference_DNP:0xe0b0e0,Solder_joints:0xf5f5f5,Faceplate_black:0x101012,Clear_lens:0xcfe6ff,USB_plug_reference:0x7d828c};
+const EXP={Clear_lens:33,Faceplate_black:24,Cover_light_shield:15,PCB_envelope:7,PCBA_top_parts:7,PCBA_bottom_parts:7,Solder_joints:7,Cradle_plastic:3.5};
+const COVER_COLORS=[['Red',0xd01818],['Orange',0xf07a10],['Yellow',0xf2c200],['Green',0x1f9d55],['Blue',0x1f5fd6],['Purple',0x7b3fe4],['White',0xf2f2f2],['Gray',0x6b7280],['Black',0x16161a]];
+const FP_COLORS=[['Black',0x101012],['Charcoal',0x3a3d46],['Navy',0x14224a],['White',0xf4f4f4]];
+const R=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,preserveDrawingBuffer:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.localClippingEnabled=true;
+const S=new THREE.Scene();const cam=new THREE.PerspectiveCamera(32,1,1,600);cam.up.set(0,0,1);
+const ctl=new THREE.OrbitControls(cam,R.domElement);
+S.add(new THREE.HemisphereLight(0xffffff,0x8890a0,.8));
+const L1=new THREE.DirectionalLight(0xffffff,.85);L1.position.set(-30,-40,80);S.add(L1);
+const L2=new THREE.DirectionalLight(0xffffff,.35);L2.position.set(60,50,-30);S.add(L2);
+const clip=new THREE.Plane(new THREE.Vector3(0,-1,0),27);
+const meshes={},mats={},zr={};let view='iso',measuring=false,mpts=[],mobjs=[];
+function bg(){S.background=new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||'#e9ecf1')}bg();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>setTimeout(bg,50));new MutationObserver(()=>setTimeout(bg,50)).observe(document.documentElement,{attributes:true});
+function size(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',size);size();
+const fmt=x=>x.toFixed(2);
+async function load(){
+ const meta=JSON.parse(new TextDecoder().decode(await unz(B64.meta)));const V=new Float32Array(await unz(B64.v)),I=new Uint32Array(await unz(B64.i));
+ for(const [n,m] of Object.entries(meta)){
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(V.subarray(m.v0*3,(m.v0+m.vn)*3),3));
+  const idx=new Uint32Array(m.in);for(let k=0;k<m.in;k++)idx[k]=I[m.i0+k];g.setIndex(new THREE.BufferAttribute(idx,1));g.computeVertexNormals();g.computeBoundingBox();
+  const wire=n.startsWith('Wire_');const c=wire?(n.endsWith('red')?0xe01010:0x151515):(COL[n]??0x888888);
+  const mat=new THREE.MeshStandardMaterial({color:c,roughness:wire?.6:.55,metalness:/^(LIR|ERM)/.test(n)?.5:.1,side:THREE.DoubleSide,flatShading:true});
+  if(n==='Faceplate_black'){mat.polygonOffset=true;mat.polygonOffsetFactor=-4;mat.polygonOffsetUnits=-4;mat.flatShading=false;mat.roughness=.85}
+  if(n==='Clear_lens'){mat.transparent=true;mat.opacity=.3;mat.depthWrite=false;mat.roughness=.1;mat.metalness=0}
+  const me=new THREE.Mesh(g,mat);me.name=n;S.add(me);meshes[n]=me;mats[n]=mat;zr[n]=[g.boundingBox.min.z,g.boundingBox.max.z];
+ }
+ document.getElementById('load').remove();buildUI();buildStraps();const h0=location.hash.slice(1);go(CAMS[h0]?h0:'iso');addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(CAMS[h])go(h)});
+}
+const strapG=new THREE.Group();S.add(strapG);let strapSegs={top:[],bottom:[]},strapEnd={},wristM=null;
+function buildStraps(){const R=STRAP;const mt=new THREE.MeshStandardMaterial({color:0x2a2a30,roughness:.8,metalness:.05,flatShading:true});const mb=new THREE.MeshStandardMaterial({color:0xb8bcc6,roughness:.35,metalness:.8,flatShading:true});
+ for(const [nm,sx] of [['top',1],['bottom',-1]]){for(let k=0;k<R.n;k++){const g=new THREE.BoxGeometry(R.seg_l*0.96,R.t,R.w);g.translate(R.seg_l/2,0,0);const m=new THREE.Mesh(g,mt);m.matrixAutoUpdate=false;strapG.add(m);strapSegs[nm].push(m)}
+  if(sx>0){const bg=new THREE.BoxGeometry(9,3,R.w+2);bg.translate(5.5,0,0);const b=new THREE.Mesh(bg,mb);b.matrixAutoUpdate=false;strapG.add(b);strapEnd[nm]=b}}
+ const shp=new THREE.Shape();const n=R.wr[2];for(let i=0;i<=180;i++){const p=i/180*2*Math.PI,c=Math.cos(p),s=Math.sin(p);const y=R.wr[0]*Math.sign(c)*Math.pow(Math.abs(c),2/n),z=-R.wr[1]+R.wr[1]*Math.sign(s)*Math.pow(Math.abs(s),2/n);i?shp.lineTo(y,z):shp.moveTo(y,z)}
+ const eg=new THREE.ExtrudeGeometry(shp,{depth:50,bevelEnabled:false});eg.applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(0,1,0),new THREE.Vector3(0,0,1),new THREE.Vector3(1,0,0)));eg.translate(R.cx-25,R.cy,0);
+ wristM=new THREE.Mesh(eg,new THREE.MeshStandardMaterial({color:0xe0b79a,transparent:true,opacity:.28,roughness:.9,depthWrite:false}));S.add(wristM);updateStraps(1)}
+function updateStraps(t){const R=STRAP;for(const [nm,sx] of [['top',1],['bottom',-1]]){let th=0,y=R.mount[0],z=R.mount[1];
+  for(let k=0;k<R.n;k++){th+=t*R.wrapped[k];const X=new THREE.Vector3(0,sx*Math.cos(th),Math.sin(th)),Y=new THREE.Vector3(0,-sx*Math.sin(th),Math.cos(th)),Z=new THREE.Vector3().crossVectors(X,Y);
+   strapSegs[nm][k].matrix.makeBasis(X,Y,Z).setPosition(R.cx,R.cy+sx*y,z);y+=R.seg_l*Math.cos(th);z+=R.seg_l*Math.sin(th);
+   if(k===R.n-1&&strapEnd[nm]){strapEnd[nm].matrix.makeBasis(X,Y,Z).setPosition(R.cx,R.cy+sx*y,z)}}}
+ document.getElementById('bendv').textContent=Math.round(t*100)+'%'}
+function strapVis(v){strapG.visible=document.getElementById('strapsOn').checked&&v!=='exploded';if(wristM)wristM.visible=strapG.visible&&document.getElementById('wristOn').checked}
+function nice(n){return NAMES[n]||(n.startsWith('Wire_')?'Wire '+n.slice(5).replace(/_/g,' '):n)}
+function buildUI(){
+ const vs=document.getElementById('views');for(const [k,l] of [['iso','Assembled'],['exploded','Exploded'],['section','Section'],['bottom','Bottom'],['top','Top'],['stack','Stack (no cover)'],['straps','With straps']]){const b=document.createElement('button');b.textContent=l;b.dataset.v=k;b.onclick=()=>go(k);vs.appendChild(b)}
+ const mk=(id,list,fn,init)=>{const el=document.getElementById(id);list.forEach(([n,c],i)=>{const b=document.createElement('button');b.className='sw'+(i===init?' on':'');b.title=n;b.style.background='#'+c.toString(16).padStart(6,'0');b.onclick=()=>{[...el.children].forEach(x=>x.classList.remove('on'));b.classList.add('on');fn(c)};el.appendChild(b)})};
+ mk('coverSw',COVER_COLORS,c=>mats.Cover_light_shield.color.setHex(c),0);mk('fpSw',FP_COLORS,c=>mats.Faceplate_black&&mats.Faceplate_black.color.setHex(c),0);
+ const t=document.getElementById('parts');const order=['Clear_lens','Faceplate_black','Cover_light_shield','PCBA_top_parts','PCB_envelope','PCBA_bottom_parts','Cradle_plastic','LIR2032_cell','ERM_motor_0720','Housing_bottom','USB_plug_reference'];
+ for(const n of order){if(!meshes[n])continue;const tr=t.insertRow();tr.innerHTML=`<td><label><input type="checkbox" ${n==='USB_plug_reference'?'':'checked'} data-n="${n}"> ${nice(n)}</label><div style="color:var(--mut);font-size:11px">${NOMINAL[n]||''}</div></td><td class="v">${fmt(zr[n][1]-zr[n][0])} mm</td>`}
+ t.addEventListener('change',e=>{const n=e.target.dataset.n;if(n)meshes[n].visible=e.target.checked});
+ const uo=document.getElementById('usbOn'),ur=document.querySelector('input[data-n="USB_plug_reference"]');if(uo&&ur){uo.onchange=()=>{ur.checked=uo.checked;go(view)};ur.addEventListener('change',()=>{uo.checked=ur.checked})}
+ document.getElementById('measure').onclick=e=>{measuring=!measuring;e.target.classList.toggle('on',measuring);R.domElement.style.cursor=measuring?'crosshair':''};
+ const sd=document.getElementById('side'),pb=document.getElementById('partsBtn');const tg=on=>{sd.style.display=on?'block':'none';pb.classList.toggle('on',on)};pb.onclick=()=>tg(sd.style.display==='none');if(innerWidth<1100)tg(false);
+ document.getElementById('clear').onclick=clearM;document.getElementById('bend').oninput=e=>updateStraps(e.target.value/100);document.getElementById('strapsOn').onchange=()=>strapVis(view);document.getElementById('wristOn').onchange=()=>strapVis(view);document.getElementById('dims').onchange=()=>go(view);
+}
+const CAMS={iso:[-55,32,125,25,25,5],exploded:[-62,16,150,25,25,13],bottom:[-50,-38,110,25,25,3],section:[90,16,105,25,27,5],top:[-90,72,115,25,25,5],stack:[-60,14,105,25,25,4],straps:[-35,14,210,25,25,-14]};
+const DIMN=['Clear_lens','Faceplate_black','Cover_light_shield','PCB_envelope','Cradle_plastic','LIR2032_cell','Housing_bottom'];
+let dimObjs=[];
+function go(v){view=v;document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+ for(const [n,me] of Object.entries(meshes)){const ex=v==='exploded'?(EXP[n]??(n.startsWith('Wire_')?7:0)):0;me.position.z=ex;
+  const cb=document.querySelector(`input[data-n="${n}"]`);let vis=cb?cb.checked:true;if(v==='exploded'&&(n.startsWith('Wire_')||n==='USB_plug_reference'))vis=false;if(v==='stack'&&n==='Cover_light_shield')vis=false;if(v==='stack'&&(n==='Faceplate_black'||n==='Clear_lens'))vis=false;me.visible=vis;
+  mats[n].clippingPlanes=v==='section'?[clip]:[]}
+ if(v==='straps'){document.getElementById('strapsOn').checked=true;}strapVis(v);
+ const [az,el,d,tx,ty,tz]=CAMS[v];const a=az*Math.PI/180,e=el*Math.PI/180;cam.position.set(tx+d*Math.cos(e)*Math.cos(a),ty+d*Math.cos(e)*Math.sin(a),tz+d*Math.sin(e));ctl.target.set(tx,ty,tz);ctl.update();
+ dimObjs.forEach(o=>{S.remove(o.line);o.div.remove()});dimObjs=[];
+ if(v==='exploded'&&document.getElementById('dims').checked){let k=0;for(const n of DIMN){if(!meshes[n]||!meshes[n].visible)continue;const ex=meshes[n].position.z;const z0=zr[n][0]+ex,z1=zr[n][1]+ex;const left=k%2===1;const x=left?1:49;const y=25;
+   const th=n==='Faceplate_black'?0.25:(n==='Clear_lens'?0.8:zr[n][1]-zr[n][0]);const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,y,z0),new THREE.Vector3(x,y,z1),new THREE.Vector3(x-1,y,z0),new THREE.Vector3(x+1,y,z0),new THREE.Vector3(x-1,y,z1),new THREE.Vector3(x+1,y,z1)]);
+   const line=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x1f5fd6}));g.setIndex([0,1,2,3,4,5]);S.add(line);
+   const div=document.createElement('div');div.className='dim'+(left?' L':'');div.textContent=`${nice(n)}: ${fmt(th)} mm`+(n==='Faceplate_black'?' (sheet)':(n==='Clear_lens'?' (lens)':''));document.getElementById('labels').appendChild(div);dimObjs.push({line,div,p:new THREE.Vector3(x,y,(z0+z1)/2)});k++}}
+}
+function clearM(){mobjs.forEach(o=>{S.remove(o);o.div&&o.div.remove()});mobjs=[];mpts=[];document.querySelectorAll('.mm').forEach(d=>d.remove())}
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
+function pick(ev,all){const r=R.domElement.getBoundingClientRect();mouse.set((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);ray.setFromCamera(mouse,cam);
+ const list=Object.values(meshes).filter(m=>m.visible&&(all||!/^PCBA/.test(m.name)));return ray.intersectObjects(list,false)[0]}
+R.domElement.addEventListener('click',ev=>{if(!measuring)return;const h=pick(ev,true);if(!h)return;mpts.push(h.point.clone());
+ const dot=new THREE.Mesh(new THREE.SphereGeometry(.35),new THREE.MeshBasicMaterial({color:0x1f5fd6,depthTest:false}));dot.position.copy(h.point);dot.renderOrder=9;S.add(dot);mobjs.push(dot);
+ if(mpts.length===2){const [a,b]=mpts;const g=new THREE.BufferGeometry().setFromPoints([a,b]);const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0x1f5fd6,depthTest:false}));l.renderOrder=9;S.add(l);
+  const d=a.distanceTo(b);const div=document.createElement('div');div.className='mm';div.innerHTML=`${fmt(d)} mm<br><span style="opacity:.85">Δx ${fmt(Math.abs(a.x-b.x))} · Δy ${fmt(Math.abs(a.y-b.y))} · Δz ${fmt(Math.abs(a.z-b.z))}</span>`;document.getElementById('labels').appendChild(div);l.div=div;l.mid=a.clone().add(b).multiplyScalar(.5);mobjs.push(l);mpts=[]}});
+const tip=document.getElementById('tip');let last=0;
+R.domElement.addEventListener('pointermove',ev=>{const now=performance.now();if(now-last<80)return;last=now;if(measuring){tip.style.display='none';return}
+ const h=pick(ev,false);if(!h){tip.style.display='none';return}const n=h.object.name;tip.style.display='block';tip.style.left=ev.clientX+14+'px';tip.style.top=ev.clientY+14+'px';
+ tip.innerHTML=`<b>${nice(n)}</b><br>Z size ${fmt(zr[n][1]-zr[n][0])} mm`+(NOMINAL[n]?`<br>${NOMINAL[n]}`:'')});
+R.domElement.addEventListener('pointerleave',()=>tip.style.display='none');
+function proj(p){const v=p.clone().project(cam);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight,v.z<1]}
+(function loop(){requestAnimationFrame(loop);R.render(S,cam);
+ for(const o of dimObjs){const [x,y,ok]=proj(o.p);o.div.style.display=ok?'block':'none';o.div.style.left=x+'px';o.div.style.top=y+'px'}
+ for(const o of mobjs){if(o.div){const [x,y,ok]=proj(o.mid);o.div.style.display=ok?'block':'none';o.div.style.left=x+'px';o.div.style.top=y+'px'}}})();
+load().catch(e=>{document.getElementById('load').textContent='Failed to load model: '+e.message});
+window.__go=go;
+</script></body></html>
