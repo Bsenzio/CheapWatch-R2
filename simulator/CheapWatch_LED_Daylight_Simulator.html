@@ -129,6 +129,9 @@ canvas#tl{height:80px;margin-top:6px}
    <div class="lbl">PCB mask (visible when open)</div><div class="sws" id="swPcb"></div>
    <div class="lbl">Window glazing</div>
    <div class="chips" id="glaze"></div>
+   <div class="row"><label title="Filter transmission T: LED light passes once (×T), sunlight reflected by the background passes twice (×T²)">🕶 T</label><input type="range" id="fT" min="5" max="100" step="1" value="100"><span class="val" id="fTV"></span></div>
+   <div class="row"><label title="Surface glare R (gloss 4 %, matte ≈1.5 %, AR coating ≈0.5 %)">✨ R</label><input type="range" id="fR" min="0" max="8" step="0.1" value="0"><span class="val" id="fRV"></span></div>
+   <div id="fGain" class="note"></div>
    <div class="row"><label title="LED brightness (PWM)">☼</label><input type="range" id="pwm" min="5" max="100" step="1" value="100"><span class="val" id="pwmV"></span></div>
   </details>
   <details open><summary>👁 VISIBILITY</summary>
@@ -1244,7 +1247,7 @@ IND.forEach((l,i)=>{l.name=INDMETA[i].name;});
 // ---------------- state ----------------
 const S={hdg:0,tilt:0,roll:0,auto:false,spd:30,ind:[0,0,0,0,0],chase:false,lamp:false,phase:0,chaseT:0,chaseI:0,
   tod:13,play:false,drag:null,gzT:0,man:{on:false,az:180,el:60},sun:{el:60,az:180},E:{face:0,dirN:0,hor:0},n:new THREE.Vector3(0,1,0),
-  mode:'north',interp:false,lz:false,skip:false,showgz:false,lockPath:false,preset:'auto',glaze:'none',pcbc:'black',fpc:'black',covc:'red',
+  mode:'north',interp:false,lz:false,skip:false,showgz:false,lockPath:false,preset:'auto',glaze:'none',fT:1,fR:0,pcbc:'black',fpc:'black',covc:'red',
   explode:0,vis:{faceplate:1,cover:1,housing:1,cradle:1,cell:1,motor:1,wires:1,usb:0,pcb:1,straps:1,body:1}};
 const weight=new Map(LEDS.map(l=>[l,0])), bright=new Map(LEDS.map(l=>[l,0]));
 
@@ -1509,7 +1512,8 @@ PARTCH.forEach(([k,t,c])=>{const b=document.createElement('button');b.className=
 const ASM={full:{faceplate:1,cover:1,housing:1,cradle:1,cell:1,motor:1,wires:1,usb:0,pcb:1,straps:1,body:1,x:0},open:{faceplate:0,cover:0,housing:1,cradle:1,cell:1,motor:1,wires:1,usb:0,pcb:1,straps:1,body:1,x:0},pcb:{faceplate:0,cover:0,housing:0,cradle:0,cell:0,motor:0,wires:0,usb:0,pcb:1,straps:0,body:0,x:0},exp:{faceplate:1,cover:1,housing:1,cradle:1,cell:1,motor:1,wires:1,usb:0,pcb:1,straps:0,body:0,x:100}};
 document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=ASM[b.dataset.a];for(const k in S.vis)S.vis[k]=a[k];S.explode=a.x;$('explode').value=a.x;sync();if(b.dataset.a==='full')setCam('tilt');if(b.dataset.a==='exp')setCam('tilt');if(b.dataset.a==='pcb')setCam('close');});
 $('explode').oninput=e=>{S.explode=+e.target.value;sync();};
-[['none','⬜ Open'],['glass','🪟 Glass'],['ar','◻ AR'],['smoke','🕶 Smoked'],['smoke30','⬛ Dark']].forEach(([k,t])=>{const b=document.createElement('button');b.className='chip'+(k==='none'?' on':'');b.dataset.g=k;b.textContent=t;b.title={none:'Open windows',glass:'Bare glass R≈4 %',ar:'AR glass R≈1 %',smoke:'Smoked glass T=50 %',smoke30:'Dark smoked glass T=30 %'}[k];b.onclick=()=>{S.glaze=k;sync();};$('glaze').appendChild(b);});
+[['none','⬜ Open'],['glass','🪟 Glass'],['ar','◻ AR'],['smoke','🕶 Smoked'],['smoke30','⬛ Dark'],['matte25','▪ Matte 25%'],['matte12','▪ Matte 12%']].forEach(([k,t])=>{const b=document.createElement('button');b.className='chip'+(k==='none'?' on':'');b.dataset.g=k;b.textContent=t;b.title={none:'Open windows',glass:'Bare glass R≈4 %',ar:'AR glass R≈1 %',smoke:'Smoked, T=50 %',smoke30:'Dark smoked, T=30 %',matte25:'Printed/film window, T=25 %, matte outside (R≈1.5 %)',matte12:'Very dark window, T=12 %, matte (R≈1.5 %)'}[k];b.onclick=()=>{S.glaze=k;const c=COVER[k];S.fT=c.T;S.fR=c.R;$('fT').value=Math.round(c.T*100);$('fR').value=(c.R*100).toFixed(1);sync();};$('glaze').appendChild(b);});
+['fT','fR'].forEach(id=>$(id).addEventListener('input',()=>{S.fT=+$('fT').value/100;S.fR=+$('fR').value/100;S.glaze='custom';sync();}));
 [['auto','🧮 Auto','Sun model'],['100000','☀ 100k','Direct sun 100 klx'],['30000','⛅ 30k','Bright overcast 30 klx'],['10000','☁ 10k','Overcast 10 klx'],['3000','🌳 3k','Shade 3 klx'],['500','🏢 500','Office 500 lx'],['50','🛋 50','Dim room 50 lx'],['1','🌑 1','Night 1 lx']].forEach(([k,t,tt])=>{const b=document.createElement('button');b.className='chip'+(k==='auto'?' on':'');b.dataset.l=k;b.textContent=t;b.title=tt;b.onclick=()=>{S.preset=k;sync();};$('lux').appendChild(b);});
 [470,220,150,100,68].forEach(r=>{const b=document.createElement('button');b.className='chip';b.textContent=r+' Ω';b.onclick=()=>{$('rr').value=r;};$('rpre').appendChild(b);});
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S[b.dataset.t]=!S[b.dataset.t];sync();});
@@ -1528,6 +1532,7 @@ function sync(){
  document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',S.mode===b.dataset.m));
  document.querySelectorAll('[data-p]').forEach(b=>{const on=!!S.vis[b.dataset.p];b.classList.toggle('on',on);b.classList.toggle('off',!on);});
  document.querySelectorAll('[data-g]').forEach(b=>b.classList.toggle('on',S.glaze===b.dataset.g));
+ $('fTV').textContent=Math.round(S.fT*100)+'%';$('fRV').textContent=(S.fR*100).toFixed(1)+'%';
  document.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',S.preset===b.dataset.l));
  applyVis();}
 $('hdg').oninput=e=>{S.hdg=+e.target.value;};
@@ -1584,7 +1589,7 @@ function faceLux(sp,n,cloud){
   if(pr!=='auto')face=+pr;
   return {face,dirN:pr==='auto'?L.dirN:(+pr>=100000?+pr:0),hor:pr==='auto'?L.hor:+pr,cos:cs};
 }
-const COVER={none:{R:0,T:1},glass:{R:.04,T:1},ar:{R:.01,T:1},smoke:{R:.01,T:.5},smoke30:{R:.01,T:.3}};
+const COVER={none:{R:0,T:1},glass:{R:.04,T:1},ar:{R:.01,T:1},smoke:{R:.01,T:.5},smoke30:{R:.01,T:.3},matte25:{R:.015,T:.25},matte12:{R:.015,T:.12}};
 // what the eye sees around the LEDs: faceplate film > cover plastic > bare PCB mask
 let BG={rho:.04,name:'PCB'};
 function updateBG(){
@@ -1599,8 +1604,8 @@ function ledPhoto(gk){
   const R3=(vcc-vol-(T.vf+T.k*Math.log(3/T.iref)))/0.003;
   return {T,I,vf,mcdPk,Lpk:(mcdPk/1000)/area*pwm,pwm,R3};
 }
-function visibility(Eface,Ehor,ph,nScan){
-  const cv_=COVER[S.glaze];
+function visibility(Eface,Ehor,ph,nScan,ov){
+  const cv_=ov||{T:S.fT,R:S.fR};
   const Lled=ph.Lpk/nScan*cv_.T;
   const Lpcb=Eface*BG.rho/Math.PI*cv_.T*cv_.T;
   const Lveil=cv_.R*Ehor*0.2/Math.PI;
@@ -1766,6 +1771,7 @@ function frame(t){
   if(t-tStat>180){tStat=t;stats(rowsAct,PH,VIS,E,hor);chart(PH,nS);}
   ctl.update();renderer.render(scene,cam);requestAnimationFrame(frame);
 }
+const nScan_=r=>Math.max(1,r.length);
 function stats(rowsAct,PH,VIS,E,hor){
   let nOn=0,Iavg=0,mcdAvg=0;const rowI=new Array(10).fill(0),pwm=PH.ring.pwm,nScan=Math.max(1,rowsAct.length);
   weight.forEach((w,l)=>{if(w>0){const p=PH[l.g];nOn++;Iavg+=w*p.I*pwm/nScan;mcdAvg+=w*p.mcdPk*pwm/nScan;rowI[l.row]+=w*p.I;}});
@@ -1780,7 +1786,8 @@ function stats(rowsAct,PH,VIS,E,hor){
     return `<tr><td><span class="sw" style="background:${TYPES[GROUPS[k].type].rgb}"></span>${GROUPS[k].label}</td><td style="color:${col}">${vd[0]} · ${v.ratio>=100?'>100':v.ratio.toFixed(v.ratio<10?1:0)}:1</td></tr>`;});
   const ve=$('verdict');ve.textContent=worst.vd[0]+' · '+GROUPS[worst.k].label.toLowerCase()+' '+(worst.r>=100?'>100':worst.r.toFixed(worst.r<10?1:0))+':1';ve.style.background=worst.vd[1];
   $('grp').innerHTML=rows.join('');
-  const vr=VIS.ring;
+  const vr=VIS.ring,v0=visibility(E.face,hor,PH.ring,nScan_(rowsAct),{T:1,R:0});
+  $('fGain').innerHTML=`Contrast <b>${vr.ratio>=100?'>100':vr.ratio.toFixed(1)}:1</b> vs <b>${v0.ratio>=100?'>100':v0.ratio.toFixed(1)}:1</b> open · LED light ×${S.fT.toFixed(2)} · background ×${(S.fT*S.fT).toFixed(2)}`;
   $('vis').innerHTML=[
    ['Sun el / az',S.sun.el.toFixed(0)+'° / '+S.sun.az.toFixed(0)+'°'],['Light on face',lx(E.face)],
    ['Background',BG.name+' ρ'+BG.rho.toFixed(2)],['LED luminance (avg)',fmt(vr.Lled,'cd/m²',0)],['Background luminance',fmt(vr.Lpcb,'cd/m²',0)],['Cover veil',fmt(vr.Lveil,'cd/m²',0)]
