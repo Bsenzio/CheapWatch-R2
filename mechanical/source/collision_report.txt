@@ -1,5 +1,5 @@
 CheapWatch R2 enclosure check (mm / mm3)
-Case OD 40.6 (PCB OD 38.0), total height 9.6, cover height 4.0
+Case OD 40.6 (PCB OD 38.0), total height 10.3 (11.7 with lens knob), cover height 4.7 (updated by hand after the cover/lens rework)
 Stack: floor 0.8 | cell 0.8..4.0 | cradle plate 4.2..5.9 | PCB bottom 6.0
 Header J1/J2: tip at z=1.75 (0.95 above the floor). Plug would need 2.00 more -> mode = SOLDER
 Battery centre (26.2, 24.0), motor centre (30.7, 37.8)

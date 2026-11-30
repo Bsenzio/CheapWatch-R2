@@ -12,7 +12,7 @@ here = pathlib.Path(__file__).parent
 root = here.parent
 view = root / "3D_Enclosure" / "viewer"
 KEEP = ["Housing_bottom", "Cover_light_shield", "Cradle_plastic", "LIR2032_cell", "ERM_motor_0720",
-        "PCB_envelope", "PCBA_top_parts", "PCBA_bottom_parts", "Faceplate_black", "Clear_lens"]
+        "PCB_envelope", "PCBA_top_parts", "PCBA_bottom_parts", "Clear_lens"]
 CX = CY = 19.0                       # PCB centre (mm); mesh = PCB + (6, 6)
 
 # ---------- LEDs from the PCB export ----------
