@@ -93,7 +93,7 @@ body.he td,body.he th{text-align:right}
   <table>
     <tr><th>Main variant</th><td>CW-64-USB-ERM (64 LEDs, USB-C, ERM motor)</td></tr>
     <tr><th>PCB</th><td>4 layers (Top signal+GND, Mid2 3V3, Mid1 GND, Bottom signal+GND), ~1.6 mm, 38 mm OD</td></tr>
-    <tr><th>Enclosure</th><td>40.6 mm OD, 9.6 mm tall, LIR2032 cell, 0720 ERM motor</td></tr>
+    <tr><th>Enclosure</th><td>40.6 mm OD, 10.3 mm tall (11.7 mm with the lens knob), LIR2032 cell, 0720 ERM motor</td></tr>
     <tr><th>Checks</th><td>DRC 0, unrouted 0, 201 components in schematic and PCB</td></tr>
     <tr><th>Variants</th><td>12 (32/64 LEDs &times; USB/Wireless/Battery &times; ERM/PZ)</td></tr>
   </table>
@@ -117,13 +117,14 @@ body.he td,body.he th{text-align:right}
       <figure><img loading="lazy" src="mechanical/renders/section.png" alt=""><figcaption>Section</figcaption></figure>
       <figure><img loading="lazy" src="mechanical/renders/top.png" alt=""><figcaption>Top</figcaption></figure>
       <figure><img loading="lazy" src="mechanical/renders/bottom.png" alt=""><figcaption>Bottom</figcaption></figure>
-      <figure><img loading="lazy" src="mechanical/renders/faceplate_windows.png" alt=""><figcaption>Faceplate windows</figcaption></figure>
+      <figure><img loading="lazy" src="mechanical/renders/cover_integrated.png" alt=""><figcaption>Cover with integrated faceplate</figcaption></figure>
     </div>
     <h2>Files</h2>
     <table>
-      <tr><td><a href="mechanical/step/">mechanical/step/</a></td><td>Individual STEP parts (housing, cradle, faceplate, lens, straps, cell, motor, wires&hellip;)</td></tr>
+      <tr><td><a href="mechanical/step/">mechanical/step/</a></td><td>Individual STEP parts (housing, cradle, cover with integrated faceplate, lens, straps, cell, motor, wires&hellip;)</td></tr>
       <tr><td><a href="mechanical/step/Large_STEP_files.zip">Large_STEP_files.zip</a></td><td>Full assembly + PCBA top/bottom parts (zipped, 36 MB)</td></tr>
       <tr><td><a href="mechanical/source/CheapWatchR2_Enclosure.FCStd">CheapWatchR2_Enclosure.FCStd</a></td><td>FreeCAD source</td></tr>
+      <tr><td><a href="mechanical/JLC3DP_prototype/README.md">mechanical/JLC3DP_prototype/</a></td><td>Print-ready prototype set (STEP + STL + notes) for JLC3DP</td></tr>
       <tr><td><a href="mechanical/source/">mechanical/source/</a></td><td>Build scripts (enclosure, faceplate, straps, mesh export), strap rig, collision report</td></tr>
     </table>
   </div></div></div>
@@ -192,13 +193,13 @@ body.he td,body.he th{text-align:right}
     <button data-f="jlc" data-he="מוכן ל-JLCPCB / JLC3DP">JLCPCB / JLC3DP ready</button>
   </div>
   <div class="dl">
-    <a class="dlc" data-k="all" href="downloads/CheapWatchR2_Full_Project.zip" download><b data-he="הפרויקט המלא">Entire project</b><span data-he="אלקטרוניקה + מכאניקה + סימולטור + מסמכים · 91 MB">Electronics + mechanical + simulator + docs &middot; 91 MB</span></a>
+    <a class="dlc" data-k="all" href="downloads/CheapWatchR2_Full_Project.zip" download><b data-he="הפרויקט המלא">Entire project</b><span data-he="אלקטרוניקה + מכאניקה + סימולטור + מסמכים · 93 MB">Electronics + mechanical + simulator + docs &middot; 93 MB</span></a>
     <a class="dlc" data-k="elec" href="downloads/CheapWatchR2_Electronics.zip" download><b data-he="חבילת אלקטרוניקה">Electronics package</b><span data-he="קובצי Altium, סכמות, Gerber, BOM/CPL, מציג PCB · 33 MB">Altium sources, schematics, Gerbers, BOM/CPL, PCB viewer &middot; 33 MB</span></a>
-    <a class="dlc" data-k="mech" href="downloads/CheapWatchR2_Mechanical.zip" download><b data-he="חבילת מכאניקה">Mechanical package</b><span data-he="STEP, STL, מקור FreeCAD, הדמיות, מציג תלת־ממד · 44 MB">STEP, STL, FreeCAD source, renders, 3D viewer &middot; 44 MB</span></a>
+    <a class="dlc" data-k="mech" href="downloads/CheapWatchR2_Mechanical.zip" download><b data-he="חבילת מכאניקה">Mechanical package</b><span data-he="STEP, STL, מקור FreeCAD, הדמיות, מציג תלת־ממד · 45 MB">STEP, STL, FreeCAD source, renders, 3D viewer &middot; 45 MB</span></a>
     <a class="dlc" data-k="jlc elec" href="downloads/JLCPCB_PCB_Gerbers.zip" download><b data-he="JLCPCB: קובצי Gerber">JLCPCB: PCB Gerbers</b><span data-he="Gerber + קידוח, להעלאה ב-jlcpcb.com/quote · 175 KB">Gerber + drill zip, upload at jlcpcb.com/quote &middot; 175 KB</span></a>
     <a class="dlc" data-k="jlc elec" href="downloads/JLCPCB_PCBA_Gerbers_BOM_CPL.zip" download><b data-he="JLCPCB: הרכבת PCB">JLCPCB: PCB assembly</b><span data-he="Gerber + BOM + CPL (גרסה ראשית CW-64-USB-ERM) · 178 KB">Gerbers + BOM + CPL (main variant CW-64-USB-ERM) &middot; 178 KB</span></a>
-    <a class="dlc" data-k="jlc mech" href="downloads/JLC3DP_Enclosure_STEP.zip" download><b data-he="JLC3DP: מארז STEP">JLC3DP: enclosure STEP</b><span data-he="בסיס, תושבת סוללה, לוח חזית, עדשה, כיסוי, רצועות · 1.2 MB">Housing, cradle, faceplate, lens, cover, straps &middot; 1.2 MB</span></a>
-    <a class="dlc" data-k="jlc mech" href="downloads/JLC3DP_Enclosure_STL.zip" download><b data-he="JLC3DP: מארז STL">JLC3DP: enclosure STL</b><span data-he="אותם חלקים להדפסה בפורמט STL · 273 KB">Same printable parts as STL &middot; 273 KB</span></a>
+    <a class="dlc" data-k="jlc mech" href="downloads/JLC3DP_Enclosure_STEP.zip" download><b data-he="JLC3DP: מארז STEP">JLC3DP: enclosure STEP</b><span data-he="בסיס, תושבת סוללה, כיסוי עם לוח חזית משולב, עדשה, רצועות · 1.3 MB">Housing, cradle, cover with integrated faceplate, lens, straps &middot; 1.3 MB</span></a>
+    <a class="dlc" data-k="jlc mech" href="downloads/JLC3DP_Enclosure_STL.zip" download><b data-he="JLC3DP: מארז STL">JLC3DP: enclosure STL</b><span data-he="אותם חלקים להדפסה בפורמט STL · 355 KB">Same printable parts as STL &middot; 355 KB</span></a>
   </div>
   <p style="color:var(--mut);font-size:12px">Variant-specific BOM/CPL for all 12 variants are inside the electronics package (<code>electronics/bom/BOM_JLCPCB/</code>). JLCPCB assembly: check the DNP audit note on the Overview tab first.</p>
   <h2 data-he="מסמכי פרויקט">Project documents</h2>
@@ -247,13 +248,13 @@ body.he details.it summary .pill{margin-left:0;margin-right:auto}
 </style>
 
 <h1 data-he="כך התפתח CheapWatch R2">How CheapWatch R2 evolved</h1>
-<p class="lead" data-he="תיאור קצר של מה שהתבקש, מה שינינו והיכן העיצוב עומד היום (29 בנובמבר 2026). אפשר ללחוץ על הרכיבים, על העמודות ועל הנקודות הפתוחות.">A short account of what was asked, what we changed and where the design stands today (29 Nov 2026). Click the parts, the bars and the open items.</p>
+<p class="lead" data-he="תיאור קצר של מה שהתבקש, מה שינינו והיכן העיצוב עומד היום (30 בנובמבר 2026). אפשר ללחוץ על הרכיבים, על העמודות ועל הנקודות הפתוחות.">A short account of what was asked, what we changed and where the design stands today (30 Nov 2026). Click the parts, the bars and the open items.</p>
 
 <div class="tiles">
   <div class="tile"><b>64</b><span data-he="נוריות LED (יש גם גרסאות של 32)">LEDs (32-LED variants too)</span></div>
   <div class="tile"><b>38 mm</b><span data-he="PCB עגול, 4 שכבות">round PCB, 4 layers</span></div>
   <div class="tile"><b>201 / DRC 0</b><span data-he="רכיבים, 0 הפרות כללים">parts, 0 rule violations</span></div>
-  <div class="tile"><b>9.6 mm</b><span data-he="גובה המארז כיום">enclosure height today</span></div>
+  <div class="tile"><b>10.3 mm</b><span data-he="גובה המארז כיום (11.7 עם כפתור העדשה)">enclosure height today (11.7 with lens knob)</span></div>
   <div class="tile"><b>~$24&ndash;26</b><span data-he="לשעון, הערכה ל-5 יחידות">per watch, 5-unit estimate</span></div>
 </div>
 
@@ -268,7 +269,7 @@ body.he details.it summary .pill{margin-left:0;margin-right:auto}
 <div class="cmp" id="chg-cmp"></div>
 <div class="why" id="chg-why"></div>
 
-<h2 data-he="לאן הולכים 9.6 מ&quot;מ (עברו עם העכבר)">Where the 9.6 mm goes (hover a segment)</h2>
+<h2 data-he="לאן הולכים 10.3 מ&quot;מ (עברו עם העכבר)">Where the 10.3 mm goes (hover a segment)</h2>
 <div class="bar" id="thk-bar"></div>
 <div class="readout" id="thk-out"></div>
 
@@ -285,8 +286,8 @@ body.he details.it summary .pill{margin-left:0;margin-right:auto}
 <h2 data-he="מה כבר מוכן">What is already done</h2>
 <ul>
   <li data-he="&lt;b&gt;אלקטרוניקה (איטרציה 4):&lt;/b&gt; 201 רכיבים, 0 הפרות כללי תכנון, 0 רשתות לא מנותבות, 0 אזהרות סכמה פעילות. קובצי Gerber ו-BOM/CPL ל-JLCPCB נוצרו."><b>Electronics (Iteration 4):</b> 201 parts, 0 design-rule violations, 0 unrouted nets, 0 active schematic warnings. Gerbers and the JLCPCB BOM/CPL are generated.</li>
-  <li data-he="&lt;b&gt;מכאניקה:&lt;/b&gt; מודל מארז שלם עם קובצי STEP ו-STL להדפסה תלת־ממדית, בדיקת התנגשויות ללא חפיפות, ושני חורי שירות בקוטר 2 מ&quot;מ בתחתית הבסיס לגישה לכפתורי BOOT ו-RESET עם עיפרון."><b>Mechanical:</b> a complete enclosure model with STEP and STL files for 3D printing, a collision check with no overlaps, and two 2 mm service holes in the housing floor so a pencil reaches the BOOT and RESET buttons.</li>
-  <li data-he="&lt;b&gt;סימולטור:&lt;/b&gt; מעודכן עם חלקי המארז העדכניים, כולל לוח החזית עם החלונות."><b>Simulator:</b> updated with the latest enclosure parts, including the faceplate with its LED windows.</li>
+  <li data-he="&lt;b&gt;מכאניקה:&lt;/b&gt; מודל מארז שלם עם קובצי STEP ו-STL להדפסה תלת־ממדית (שוכתב אחרי ש-JLC3DP דחה את לוח החזית והעדשה הדקים), בדיקת התנגשויות ללא חפיפות, ושני חורי שירות בקוטר 2 מ&quot;מ בתחתית הבסיס לגישה לכפתורי BOOT ו-RESET עם עיפרון."><b>Mechanical:</b> a complete enclosure model with STEP and STL files for 3D printing (reworked after JLC3DP rejected the thin faceplate and lens), a collision check with no overlaps, and two 2 mm service holes in the housing floor so a pencil reaches the BOOT and RESET buttons.</li>
+  <li data-he="&lt;b&gt;סימולטורים:&lt;/b&gt; סימולטור ה-LED וסימולטור קושחת השבב באתר. סימולטור ה-LED עדיין מציג את המארז שלפני שכתוב לוח החזית והעדשה."><b>Simulators:</b> LED/daylight and chip-firmware simulators are on the site. The LED simulator still shows the enclosure from before the faceplate/lens rework.</li>
 </ul>
 
 <script>
@@ -302,6 +303,7 @@ body.he details.it summary .pill{margin-left:0;margin-right:auto}
    {k:'Battery',kh:'סוללה',a:{en:'Protected single-cell LiPo',he:'סוללת LiPo מוגנת'},b:{en:'LIR2032 rechargeable coin cell (in the enclosure model)',he:'סוללת מטבע נטענת LIR2032 (במודל המארז)'},w:{en:'Fits a thin round case. A protection circuit is not on the board yet, see the open items.',he:'מתאימה למארז עגול דק. מעגל הגנה עדיין אינו על הלוח, ראו נקודות פתוחות.'}},
    {k:'Charging',kh:'טעינה',a:{en:'Keyed pogo-pin dock, 5 V',he:'תחנת עגינה עם פיני pogo, 5 וולט'},b:{en:'USB-C (main variant), wireless-coil pads, or battery-only',he:'USB-C (גרסה ראשית), משטחי סליל אלחוטי, או סוללה בלבד'},w:{en:'One board serves 12 variants: 32/64 LEDs × USB / wireless / battery × ERM / piezo.',he:'לוח אחד משרת 12 גרסאות: 32/64 נוריות × USB / אלחוטי / סוללה × ERM / פיאזו.'}},
    {k:'Haptics',kh:'רטט',a:{en:'ERM vibration motor',he:'מנוע רטט ERM'},b:{en:'0720 ERM motor, piezo as an option',he:'מנוע ERM מסוג 0720, פיאזו כאפשרות'},w:{en:'Small enough for the case; solder jumpers choose the haptic type.',he:'קטן מספיק למארז; גשרי הלחמה קובעים את סוג הרטט.'}},
+   {k:'Faceplate & lens',kh:'לוח חזית ועדשה',a:{en:'Not specified',he:'לא צוין'},b:{en:'Faceplate is the 0.8 mm opaque top skin of the cover (with the LED windows); 2.2 mm clear lens glued into a seat',he:'לוח החזית הוא שכבת עליונה אטומה בעובי 0.8 מ"מ של הכיסוי (עם חלונות ה-LED); עדשה שקופה בעובי 2.2 מ"מ מודבקת בתושבת'},w:{en:'JLC3DP rejected our first files: the 0.25 mm separate faceplate and the 1.7 mm lens were thinner than its materials allow (2 mm minimum overall for the lens). Fixed; not yet quoted.',he:'JLC3DP דחה את הקבצים הראשונים: לוח החזית הנפרד בעובי 0.25 מ"מ והעדשה בעובי 1.7 מ"מ היו דקים ממה שהחומרים מאפשרים (מינימום 2 מ"מ לעדשה). תוקן; עדיין לא נבדק במחיר.'}},
    {k:'Board',kh:'לוח',a:{en:'Not specified',he:'לא צוין'},b:{en:'4-layer, 38 mm round PCB with 0.1 mm tracks',he:'PCB עגול בקוטר 38 מ"מ, 4 שכבות, מסלולים של 0.1 מ"מ'},w:{en:'Room for the antenna and all routing inside the 38 mm outline.',he:'מקום לאנטנה ולכל הניתוב בתוך קו המתאר של 38 מ"מ.'}}];
   var chSel=0;
   function renderChg(){
@@ -312,10 +314,10 @@ body.he details.it summary .pill{margin-left:0;margin-right:auto}
     document.getElementById('chg-why').innerHTML='<b>'+(isHe()?'למה: ':'Why: ')+'</b>'+T(x.w);
   }
   // ---- thickness
-  var TH=[{n:{en:'Housing floor',he:'רצפת הבסיס'},v:.8,c:'#5b6573'},{n:{en:'LIR2032 cell',he:'סוללת LIR2032'},v:3.2,c:'#aab0c0'},{n:{en:'Air gap',he:'מרווח אוויר'},v:.2,c:'#2a323c'},{n:{en:'Battery cradle',he:'תושבת סוללה'},v:1.7,c:'#e9e5cc'},{n:{en:'Air gap',he:'מרווח אוויר'},v:.1,c:'#2a323c'},{n:{en:'PCB',he:'PCB'},v:1.6,c:'#1f9d55'},{n:{en:'LEDs, light shield, faceplate, lens (remainder)',he:'נוריות, מגן אור, לוח חזית, עדשה (היתרה)'},v:2.0,c:'#d01818'}];
+  var TH=[{n:{en:'Housing floor',he:'רצפת הבסיס'},v:.8,c:'#5b6573'},{n:{en:'LIR2032 cell',he:'סוללת LIR2032'},v:3.2,c:'#aab0c0'},{n:{en:'Air gap',he:'מרווח אוויר'},v:.2,c:'#2a323c'},{n:{en:'Battery cradle',he:'תושבת סוללה'},v:1.7,c:'#e9e5cc'},{n:{en:'Air gap',he:'מרווח אוויר'},v:.1,c:'#2a323c'},{n:{en:'PCB',he:'PCB'},v:1.6,c:'#1f9d55'},{n:{en:'LEDs, light shield, faceplate skin, lens (remainder)',he:'נוריות, מגן אור, שכבת לוח חזית, עדשה (היתרה)'},v:2.7,c:'#d01818'}];
   function renderThk(){
     var bar=document.getElementById('thk-bar'),out=document.getElementById('thk-out');bar.innerHTML='';
-    out.textContent=isHe()?'סה"כ 9.6 מ"מ. הסוללה היא הפרוסה הגדולה ביותר.':'Total 9.6 mm. The battery is the biggest slice.';
+    out.textContent=isHe()?'סה"כ 10.3 מ"מ. הסוללה היא הפרוסה הגדולה ביותר.':'Total 10.3 mm. The battery is the biggest slice.';
     TH.forEach(function(s){var d=document.createElement('div');d.style.cssText='flex:'+s.v+';background:'+s.c;d.onmouseenter=d.onclick=function(){out.innerHTML='<b>'+T(s.n)+':</b> '+s.v.toFixed(1)+' mm'};bar.appendChild(d)});
   }
   // ---- cost
@@ -332,10 +334,11 @@ body.he details.it summary .pill{margin-left:0;margin-right:auto}
   // ---- open items
   var OI=[
    {t:'size',pill:'fix',h:{en:'Size: enclosure is 40.6 mm, limit is 38 mm',he:'גודל: המארז 40.6 מ"מ, המגבלה 38 מ"מ'},p:{en:'The PCB is 38 mm but the enclosure is 40.6 mm across. The case wall and bezel need to shrink.',he:'ה-PCB הוא 38 מ"מ, אבל המארז רחב 40.6 מ"מ. יש לצמצם את דופן המארז והמסגרת.'}},
-   {t:'thick',pill:'fix',h:{en:'Thickness: 9.6 mm, earlier concept was about 6.9 mm',he:'עובי: 9.6 מ"מ, התכנון הקודם היה כ-6.9 מ"מ'},p:{en:'The 18 Nov concept estimated about 6.9 mm with a thin LiPo, so the thinner goal is not met yet. The battery is the main driver (see the bar above).',he:'התכנון מ-18 בנובמבר העריך כ-6.9 מ"מ עם LiPo דקה, ולכן יעד ה"דק יותר" עדיין לא הושג. הסוללה היא הגורם המרכזי (ראו הגרף למעלה).'}},
+   {t:'thick',pill:'fix',h:{en:'Thickness: 10.3 mm, earlier concept was about 6.9 mm',he:'עובי: 10.3 מ"מ, התכנון הקודם היה כ-6.9 מ"מ'},p:{en:'The 18 Nov concept estimated about 6.9 mm with a thin LiPo, so the thinner goal is not met yet. The battery is the main driver (see the bar above). The lens was thickened to 2.2 mm so JLC3DP accepts it; the knob adds up to 11.7 mm.',he:'התכנון מ-18 בנובמבר העריך כ-6.9 מ"מ עם LiPo דקה, ולכן יעד ה"דק יותר" עדיין לא הושג. הסוללה היא הגורם המרכזי (ראו הגרף למעלה). העדשה עובתה ל-2.2 מ"מ כדי ש-JLC3DP יקבל אותה; הכפתור מגיע עד 11.7 מ"מ.'}},
    {t:'cost',pill:'aud',h:{en:'Cost: not proven cheaper yet',he:'עלות: עדיין לא הוכח שזול יותר'},p:{en:'Our own 18 Nov estimate for the comparable subtotal was $68.99; today it is $96.38 because more parts are JLCPCB extended parts. The original reference parts were never priced.',he:'ההערכה שלנו מ-18 בנובמבר לסכום ביניים דומה הייתה 68.99 דולר; כיום 96.38 דולר כי יותר רכיבים הם רכיבים מורחבים של JLCPCB. רכיבי הייחוס המקוריים מעולם לא תומחרו.'}},
    {t:'cost',pill:'fix',h:{en:'Battery protection is not on the board',he:'הגנת סוללה אינה על הלוח'},p:{en:'Use a protected cell or add the protection circuit back before ordering.',he:'יש להשתמש בסוללה מוגנת או להחזיר את מעגל ההגנה לפני הזמנה.'}},
    {t:'check',pill:'aud',h:{en:'Variant do-not-fit lists need an audit',he:'רשימות רכיבים שאינם מורכבים דורשות בדיקה'},p:{en:'Check the assembly variants before ordering from JLCPCB.',he:'יש לבדוק את גרסאות ההרכבה לפני הזמנה מ-JLCPCB.'}},
+   {t:'check',pill:'val',h:{en:'3D-print risk: tiny LED windows and thin walls',he:'סיכון להדפסה: חלונות LED זעירים וקירות דקים'},p:{en:'The LED windows (0.6 mm dots, 0.2 mm bridges) and the 0.4 mm light-shield walls are below the 0.8 mm detail guideline. Top-side parts clear the cover skin by only 0.10 mm. Not yet checked in the JLC3DP quote tool.',he:'חלונות ה-LED (נקודות 0.6 מ"מ, גשרים 0.2 מ"מ) וקירות מגן האור בעובי 0.4 מ"מ קטנים ממדריך הפרטים של 0.8 מ"מ. החלקים העליונים מרוחקים מהכיסוי רק 0.10 מ"מ. עדיין לא נבדק בכלי ההצעות של JLC3DP.'}},
    {t:'check',pill:'val',h:{en:'Prototype validation still to do',he:'אימות על אב טיפוס עדיין נדרש'},p:{en:'24-hour runtime, vibration effect on the compass and BLE range with the case closed are still to be measured.',he:'24 שעות פעולה, השפעת הרטט על המצפן וטווח BLE כשהמארז סגור עדיין צריכים למדוד.'}}];
   var FL=[['all','All','הכול'],['size','Size','גודל'],['thick','Thickness','עובי'],['cost','Cost','עלות'],['check','Checks','בדיקות']],fsel='all';
   var PL={fix:['Needs fix','דורש תיקון','p-fix'],val:['To validate','לאימות','p-val'],aud:['To audit','לבדיקה','p-aud']};

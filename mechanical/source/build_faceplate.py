@@ -1,19 +1,19 @@
 # -*- coding: utf-8 -*-
-# Adds to CheapWatchR2_Enclosure.FCStd: cover bezel + recess + snap lips + finger notches, a 0.25 mm black stencil faceplate
-# (small round dots for the ring, small 7-seg bars, icon windows sized to the LED opening, bridged "degree" ring),
-# and a 0.8 mm clear lens with a pull knob that snaps under the lips and holds the faceplate. Run with freecadcmd after build_enclosure.py.
-import FreeCAD as App, Part, json, math
+# v2 (JLC3DP-ready): the black faceplate is now INTEGRATED into the light-shield cover as a 0.8 mm opaque top skin with the
+# small LED windows; a separate clear lens (0.8 mm body + 1.4 mm pull knob = 2.2 mm overall) sits in a bezel seat and is glued.
+# Run with freecadcmd after build_enclosure.py (it reads the cover built there).
+import FreeCAD as App, Part, Mesh, MeshPart, json, math, os
 from FreeCAD import Vector as V, Matrix
 
 ROOT = r"D:/AltiumProjects/CheapWatch R2/"; OUT = ROOT + "3D_Enclosure/"
 CX, CY = 25.0, 25.0
-FP_T, FP_R   = 0.25, 18.4          # faceplate thickness / radius
-LENS_T       = 0.8                 # clear lens thickness (clear SLA / cut PC or acrylic)
-REC_R, REC_D = 18.65, 0.50         # recess radius (0.25 mm clearance to the lens) and depth below the cover top plate
-LIP_T        = 0.20                # snap-lip thickness
-BEZ_EXTRA    = 0.05                # air gap between lens top and lip underside
-KNOB_D, KNOB_H = 6.0, 0.9          # pull knob on the lens
+SKIN_T       = 0.80                # opaque top skin that replaces the faceplate (>= JLC3DP 0.8 mm wall)
+PLATE_T      = 0.90                # original top-plate thickness in build_enclosure.py (skin bottom = Z_TOP - PLATE_T)
+LENS_R       = 18.4                # clear lens radius
+LENS_T       = 0.80                # lens body thickness
+KNOB_D, KNOB_H = 8.0, 1.40         # pull knob -> lens overall thickness 0.8 + 1.4 = 2.2 mm (JLC3DP minimum is 2.0 mm overall)
 KNOB_XY      = (25.0, 30.0)
+REC_R        = 18.65               # lens seat radius (0.25 mm clearance)
 # window sizes (the cover pocket under each LED is 1.8 x 1.0)
 RING_D       = 0.6                 # round dots
 SEG_L, SEG_W = 1.4, 0.45           # 7-segment bars
@@ -23,8 +23,9 @@ DEG_RO, DEG_RI, DEG_BRIDGE = 0.45, 0.20, 0.20
 doc = App.openDocument(OUT + "CheapWatchR2_Enclosure.FCStd")
 cover = doc.getObject("Cover_light_shield").Shape
 Z_TOP = cover.BoundBox.ZMax
-z_rec = Z_TOP - REC_D; z_fp0 = z_rec; z_lens0 = z_fp0 + FP_T; z_lens1 = z_lens0 + LENS_T
-z_lip0 = z_lens1 + BEZ_EXTRA; BEZ_H = (z_lip0 + LIP_T + 0.1) - Z_TOP
+z_skin0 = Z_TOP - PLATE_T; z_skin1 = z_skin0 + SKIN_T          # 8.7 .. 9.5
+z_lens0 = z_skin1; z_lens1 = z_lens0 + LENS_T                   # 9.5 .. 10.3
+BEZ_H = z_lens1 - Z_TOP                                         # bezel ring rises from the 9.6 rim to flush with the lens top
 leds = json.load(open(ROOT + "Outputs_Iteration4/Simulator/leds.json"))
 
 def cyl(r, h, x, y, z): return Part.makeCylinder(r, h, V(x, y, z))
@@ -36,14 +37,14 @@ def stroke(p, q, w, z, h):
     (x1, y1), (x2, y2) = p, q; L = math.hypot(x2-x1, y2-y1) + w*0.9
     return box(L, w, h, (x1+x2)/2, (y1+y2)/2, z, math.degrees(math.atan2(y2-y1, x2-x1)))
 
-H = FP_T + 1.0; Z0 = z_fp0 - 0.5
+Z0 = z_skin0 - 0.2; H = SKIN_T + 0.4                            # window cutters pass fully through the skin
 def glyph(name):
-    """window shape in glyph units, centred near the origin; small gaps leave plastic bridges so no island falls out"""
+    """window shape in glyph units; small gaps leave plastic bridges so no island falls out"""
     if name == 'battery': return fuse([box(2.2, 1.2, H, -0.1, 0, Z0), box(0.35, 0.55, H, 1.15, 0, Z0)])
     if name == 'bluetooth':
         bt = [((0, -1.1), (0, 1.1)), ((0, 1.1), (0.65, 0.45)), ((0.65, 0.45), (-0.6, -0.55)), ((0, -1.1), (0.65, -0.45)), ((0.65, -0.45), (-0.6, 0.55))]
         g = fuse([stroke(p, q, 0.26, Z0, H) for p, q in bt])
-        for vy in (0.45, -0.45): g = g.cut(box(0.34, 0.34, H, 0.68, vy, Z0))          # bridges at the two side vertices
+        for vy in (0.45, -0.45): g = g.cut(box(0.34, 0.34, H, 0.68, vy, Z0))
         return g
     if name == 'drone':
         return fuse([stroke((-0.8, -0.8), (0.8, 0.8), 0.24, Z0, H), stroke((-0.8, 0.8), (0.8, -0.8), 0.24, Z0, H)] +
@@ -54,7 +55,7 @@ def glyph(name):
         return Part.Face(Part.makePolygon(pts + [pts[0]])).extrude(V(0, 0, H))
     if name == 'A':
         g = fuse([stroke((-0.9, -1.1), (0, 1.1), 0.28, Z0, H), stroke((0, 1.1), (0.9, -1.1), 0.28, Z0, H), stroke((-0.5, -0.4), (0.5, -0.4), 0.26, Z0, H)])
-        return g.cut(box(0.3, 0.3, H, 0.48, -0.4, Z0))                                # bridge so the counter is not an island
+        return g.cut(box(0.3, 0.3, H, 0.48, -0.4, Z0))
 def place(shape, x, y, box_wh):
     bb = shape.BoundBox; s = min(box_wh[0] / bb.XLength, box_wh[1] / bb.YLength, 1.0)
     m = Matrix(); m.scale(s, s, 1.0); shape = shape.transformGeometry(m); c = shape.BoundBox.Center
@@ -70,35 +71,46 @@ for d in leds:
     elif k == 'deg':
         ring = cyl(DEG_RO, H, x, y, Z0).cut(cyl(DEG_RI, H, x, y, Z0))
         a = math.radians(-45); mid = (DEG_RO + DEG_RI) / 2
-        ring = ring.cut(box(DEG_RO - DEG_RI + 0.2, DEG_BRIDGE, H, x + mid*math.cos(a), y + mid*math.sin(a), Z0, -45))
-        wins.append(ring)
+        wins.append(ring.cut(box(DEG_RO - DEG_RI + 0.2, DEG_BRIDGE, H, x + mid*math.cos(a), y + mid*math.sin(a), Z0, -45)))
 ind = sorted([d for d in leds if d['kind'] == 'ind'], key=lambda d: d['x'])
 for d, nm in zip(ind, ['battery', 'bluetooth', 'drone', 'bullet', 'A']): wins.append(place(glyph(nm), d['x'], d['y'], ICON_BOX))
+windows = fuse(wins)
 
-faceplate = cyl(FP_R, FP_T, CX, CY, z_fp0).cut(fuse(wins))
-
-lens = cyl(FP_R, LENS_T, CX, CY, z_lens0)
-knob = fuse([cyl(KNOB_D/2, KNOB_H - 0.25, KNOB_XY[0], KNOB_XY[1], z_lens1), cyl(KNOB_D/2 - 0.25, 0.25, KNOB_XY[0], KNOB_XY[1], z_lens1 + KNOB_H - 0.25)])
-lens = lens.fuse(knob)
-
-# ---- cover: bezel ring, recess, snap lips, finger notches ----
-bezel = cyl(18.9, BEZ_H, CX, CY, Z_TOP).cut(cyl(REC_R, BEZ_H, CX, CY, Z_TOP)).fuse(cyl(20.3, BEZ_H, CX, CY, Z_TOP).cut(cyl(19.9, BEZ_H, CX, CY, Z_TOP)))
+# ---- cover = light shield + integrated opaque skin + bezel seat for the lens ----
+R_SKIN = 19.2                                                    # case inner radius
+skin = cyl(R_SKIN + 0.05, SKIN_T, CX, CY, z_skin0)               # closes the LED pockets that build_enclosure cut through the plate
 bezel = cyl(20.3, BEZ_H, CX, CY, Z_TOP).cut(cyl(REC_R, BEZ_H, CX, CY, Z_TOP))
-cover = cover.fuse(bezel).cut(cyl(REC_R, REC_D + BEZ_H + 1.0, CX, CY, z_rec))
-lips = []
-for ang in (30, 90, 150, 210, 270, 330):
-    a = math.radians(ang); r = REC_R - 0.025
-    lips.append(box(3.0, 0.65, LIP_T, CX + r*math.cos(a), CY + r*math.sin(a), z_lip0, ang + 90))
-cover = cover.fuse(fuse(lips))
-for ang in (0, 180):
+cover = cover.fuse(skin).fuse(bezel).cut(cyl(REC_R, 5.0, CX, CY, z_lens0))    # lens seat: everything above the skin inside r<18.65 is open
+cover = cover.cut(windows)
+for ang in (0, 180):                                              # two finger notches to lift the lens edge
     a = math.radians(ang)
-    cover = cover.cut(cyl(1.9, BEZ_H + REC_D + 1.0, CX + (REC_R + 0.1)*math.cos(a), CY + (REC_R + 0.1)*math.sin(a), z_lens0 + 0.2))
+    cover = cover.cut(cyl(1.9, BEZ_H + 2.0, CX + (REC_R + 0.1)*math.cos(a), CY + (REC_R + 0.1)*math.sin(a), z_lens0 + 0.3))
+
+lens = cyl(LENS_R, LENS_T, CX, CY, z_lens0)
+lens = lens.fuse(cyl(KNOB_D/2, KNOB_H - 0.25, KNOB_XY[0], KNOB_XY[1], z_lens1)).fuse(cyl(KNOB_D/2 - 0.3, 0.25, KNOB_XY[0], KNOB_XY[1], z_lens1 + KNOB_H - 0.25))
+
+cover = max(cover.Solids, key=lambda x: x.Volume)              # drop boolean slivers so the cover is ONE solid
 doc.getObject("Cover_light_shield").Shape = cover
-for nm, sh in (("Faceplate_black", faceplate), ("Clear_lens", lens)):
-    o = doc.getObject(nm) or doc.addObject("Part::Feature", nm); o.Shape = sh
+if doc.getObject("Faceplate_black"): doc.removeObject("Faceplate_black")
+o = doc.getObject("Clear_lens") or doc.addObject("Part::Feature", "Clear_lens"); o.Shape = lens
 doc.recompute(); doc.save()
-cover.exportStep(OUT + "Cover_light_shield.step"); faceplate.exportStep(OUT + "Faceplate_black.step"); lens.exportStep(OUT + "Clear_lens.step")
+
+# ---- one-prototype package for JLC3DP ----
+PKG = OUT + "JLC3DP_prototype/"; os.makedirs(PKG, exist_ok=True)
+pkg = {"Cover_light_shield": cover, "Clear_lens": lens, "Housing_bottom": doc.getObject("Housing_bottom").Shape, "Cradle_plastic": doc.getObject("Cradle_plastic").Shape}
+for n, sh in pkg.items():
+    sh.exportStep(PKG + n + ".step")
+    Mesh.Mesh(MeshPart.meshFromShape(sh, LinearDeflection=0.02, AngularDeflection=0.2)).write(PKG + n + ".stl")
+cover.exportStep(OUT + "Cover_light_shield.step"); lens.exportStep(OUT + "Clear_lens.step")
+if os.path.exists(OUT + "Faceplate_black.step"): os.remove(OUT + "Faceplate_black.step")
 names = [n.Name for n in doc.Objects if n.Name != "J1_J2_header_reference_DNP"]
 Part.export([doc.getObject(n) for n in names], OUT + "CheapWatchR2_Assembly.step")
-print("FACEPLATE OK Z_TOP=%.2f bezel top %.2f | faceplate z %.2f..%.2f lens z %.2f..%.2f knob top %.2f | lens x cover %.3f  faceplate x cover %.3f  lens x faceplate %.3f" %
-      (Z_TOP, Z_TOP + BEZ_H, z_fp0, z_lens0, z_lens0, z_lens1, z_lens1 + KNOB_H, lens.common(cover).Volume, faceplate.common(cover).Volume, lens.common(faceplate).Volume))
+
+# ---- checks ----
+top = [s for s in doc.getObject("PCBA_top_parts").Shape.Solids if s.BoundBox.ZMax > z_skin0 - 0.5]
+pcb = doc.getObject("PCB_envelope").Shape
+print("COVER bbox z %.2f..%.2f | skin %.2f..%.2f | lens %.2f..%.2f knob top %.2f | lens overall thickness %.2f mm" % (cover.BoundBox.ZMin, cover.BoundBox.ZMax, z_skin0, z_skin1, z_lens0, z_lens1, z_lens1 + KNOB_H, lens.BoundBox.ZLength))
+print("tallest top-side part reaches z=%.2f (skin underside z=%.2f) -> clearance %.2f" % (max(s.BoundBox.ZMax for s in top), z_skin0, z_skin0 - max(s.BoundBox.ZMax for s in top)))
+print("cover x top parts %.3f | cover x PCB %.3f | lens x cover %.3f" % (sum(cover.common(s).Volume for s in top), cover.common(pcb).Volume, lens.common(cover).Volume))
+print("smallest window feature %.2f mm (JLC3DP guideline for resin details: 0.8 mm)" % min(SEG_W, RING_D, DEG_BRIDGE))
+print("FACEPLATE V2 OK")
