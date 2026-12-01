@@ -10,8 +10,7 @@ Why it is not in the web page: openEMS is C++ with VTK/HDF5/Boost dependencies a
 The web page (`CheapWatchR2_Simulator.html`, "RF & Antenna" tab) does the geometry audit, link budget and a BLE range
 test instead. The honest ground truth for the real board is a NanoVNA S11 sweep and a phone range test.
 
-Status (hub copy): the script has since been run; `s11.csv`/`s11.png` and `farfield.png` are the results, and `rects_trim_1p9mm.json` / `trim_1p9mm.json` (made by `../trim_antenna.py`) hold a 1.9 mm antenna-trim variant. These are simulation results, not measurements.
-Expected targets: S11 below -10 dB across 2.402-2.480 GHz (BLE channels 0-39).
+Status (hub copy): the model has been run several times (S11 and far-field CSV/PNG files are included), but the results are **not valid**: they depend on the mesh, did not converge, and the via models give total reflection. The 1.9 mm tip-trim proposal (`trim_antenna.py`, `*_trim_1p9mm*`) is withdrawn. See `docs/CheapWatchR2_Simulation_Report.html` (section 5). Ground truth must come from a NanoVNA S11 sweep on a built board.
 
 Note (hub copy): the large solver output (`sim_out/`, about 270 MB) and the `run*.log` files are not included in the repository.
 Install openEMS separately (`_tools/` in the project folder is not published either).

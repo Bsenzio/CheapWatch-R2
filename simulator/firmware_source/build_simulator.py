@@ -109,7 +109,7 @@ print("openEMS rects:", AA.export_openems(str(gdir), str(here / "openems")))
 import re, shutil
 oe = here / "openems"; resd = oe / "results"; resd.mkdir(exist_ok=True)
 def _b64(p): return base64.b64encode(p.read_bytes()).decode() if p.exists() else None
-def run_info(rid, label, log, csv, ff):
+def run_info(rid, label, log, csv, ff, note=""):
     if not (oe / csv).exists(): return None
     t = (oe / log).read_text(errors="ignore") if (oe / log).exists() else ""
     en = re.findall(r"Energy: ~[\d.e+-]+ \(\s*(-?)\s*([\d.]+)dB\)", t)
@@ -122,13 +122,17 @@ def run_info(rid, label, log, csv, ff):
     if (oe / log).exists():       # keep the log without the thousands of "Unused primitive"/progress lines
         keep = [l for l in t.splitlines() if "Unused primitive" not in l and "Timestep:" not in l]
         (resd / log).write_text("\n".join(keep), encoding="utf-8")
-    return {"id": rid, "label": label, "s11": [[round(float(a), 4), round(float(b), 2)] for a, b in d],
+    return {"id": rid, "label": label, "valid": False, "note": note, "s11": [[round(float(a), 4), round(float(b), 2)] for a, b in d],
             "steps": int(tm.group(1)) if tm else None, "cells": int(float(tm.group(2))) if tm else None,
             "wall_s": float(tm.group(3)) if tm else None, "converged": bool(cv),
             "end_db": (-1 if en[-1][0] == "-" else 1) * float(en[-1][1]) if en else None,
             "dir_dbi": float(dm.group(1)) if dm and dm.group(1) != "nan" else None, "ff": _b64(oe / ff)}
-runs = [r for r in (run_info("base", "As designed (Gerber Iteration 4)", "run5.log", "s11.csv", "farfield.png"),
-                    run_info("trim", "Tip trimmed 1.9 mm (proposal)", "run6_trim1p9.log", "s11_trim1p9.csv", "farfield_trim1p9.png")) if r]
+NOV = "Model had no vias: the ground planes were floating sheets. Superseded, not validated."
+VIA = "With 443 vias the result is S11 ~ 0 dB at every frequency (total reflection): not physical. Cause not found. Debug with a coarse mesh: only the 55 vias in the antenna window, only the other 388, and all but the 6 nearest the feed line all give the same flat 0 dB, so it is not one wrong via; on the gerbers no via touches the antenna or the feed line."
+runs = [r for r in (run_info("base", "As designed, no vias", "run5.log", "s11.csv", "farfield.png", NOV),
+                    run_info("trim", "Tip trimmed 1.9 mm, no vias", "run6_trim1p9.log", "s11_trim1p9.csv", "farfield_trim1p9.png", NOV),
+                    run_info("basev", "As designed, with vias", "run7_vias.log", "s11_vias.csv", "farfield_vias.png", VIA),
+                    run_info("trimv", "Tip trimmed 1.9 mm, with vias", "run8_trim1p9_vias.log", "s11_trim1p9_vias.csv", "farfield_trim1p9_vias.png", VIA)) if r]
 tm_json = oe / "trim_1p9mm.json"
 EM = {"tool": "openEMS v0.37.0 (win64 release), Python 3.14 bindings", "runs": runs,
       "trim": json.loads(tm_json.read_text()) if tm_json.exists() else None,

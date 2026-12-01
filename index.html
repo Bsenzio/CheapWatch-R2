@@ -175,10 +175,12 @@ body.he td,body.he th{text-align:right}
   <div class="sub" data-group="sim">
     <button data-p="sim-led" class="on" data-he="סימולטור LED ואור יום">LED &amp; Daylight</button>
     <button data-p="sim-fw" data-he="סימולטור קושחת השבב">Chip Firmware</button>
+    <button data-p="sim-rep" data-he="דוח סימולציה (עבר / לא עבר)">Simulation Report</button>
     <span class="sp"></span>
     <a href="simulator/CheapWatch_LED_Daylight_Simulator.html" target="_blank" id="simfull">Open full screen &#8599;</a>
   </div>
   <div class="pane on" id="p-sim-led"><iframe data-src="simulator/CheapWatch_LED_Daylight_Simulator.html" title="LED and daylight simulator" allowfullscreen></iframe></div>
+  <div class="pane" id="p-sim-rep"><iframe data-src="docs/CheapWatchR2_Simulation_Report.html" title="Simulation report"></iframe></div>
   <div class="pane" id="p-sim-fw"><iframe data-src="simulator/CheapWatch_Chip_Firmware_Simulator.html" title="Chip firmware simulator" allowfullscreen></iframe></div>
 </section>
 
@@ -207,6 +209,7 @@ body.he td,body.he th{text-align:right}
     <tr><td><a href="docs/CheapWatchR2_Product_Requirements.pdf">Product requirements (PDF)</a></td><td>The original brief: 38 mm limit, BLE, 24 h runtime, JLCPCB deliverables</td></tr>
     <tr><td><a href="docs/CheapWatchR2_OnePCB_EN.html">One-PCB presentation</a></td><td>Concept presentation (18 Nov concept)</td></tr>
     <tr><td><a href="electronics/fabrication/CheapWatchR2_DRC_ERC_Report.html">DRC / ERC report</a></td><td>Latest design checks, also under Electronics</td></tr>
+    <tr><td><a href="docs/CheapWatchR2_Simulation_Report.html">Simulation report</a></td><td>Circuit, firmware, power, link and antenna analysis with PASS / NO-PASS gates (1 Dec 2026), also under Simulator</td></tr>
   </table>
   <h2>Repository layout</h2>
   <pre style="background:var(--panel);padding:14px;border-radius:8px;overflow:auto;font-size:12.5px">index.html            this page
@@ -288,6 +291,7 @@ body.he details.it summary .pill{margin-left:0;margin-right:auto}
   <li data-he="&lt;b&gt;אלקטרוניקה (איטרציה 4):&lt;/b&gt; 201 רכיבים, 0 הפרות כללי תכנון, 0 רשתות לא מנותבות, 0 אזהרות סכמה פעילות. קובצי Gerber ו-BOM/CPL ל-JLCPCB נוצרו."><b>Electronics (Iteration 4):</b> 201 parts, 0 design-rule violations, 0 unrouted nets, 0 active schematic warnings. Gerbers and the JLCPCB BOM/CPL are generated.</li>
   <li data-he="&lt;b&gt;מכאניקה:&lt;/b&gt; מודל מארז שלם עם קובצי STEP ו-STL להדפסה תלת־ממדית (שוכתב אחרי ש-JLC3DP דחה את לוח החזית והעדשה הדקים), בדיקת התנגשויות ללא חפיפות, ושני חורי שירות בקוטר 2 מ&quot;מ בתחתית הבסיס לגישה לכפתורי BOOT ו-RESET עם עיפרון."><b>Mechanical:</b> a complete enclosure model with STEP and STL files for 3D printing (reworked after JLC3DP rejected the thin faceplate and lens), a collision check with no overlaps, and two 2 mm service holes in the housing floor so a pencil reaches the BOOT and RESET buttons.</li>
   <li data-he="&lt;b&gt;סימולטורים:&lt;/b&gt; סימולטור ה-LED וסימולטור קושחת השבב באתר, שניהם עם המארז העדכני (כיסוי עם לוח חזית משולב)."><b>Simulators:</b> the LED/daylight and chip-firmware simulators are on the site, both with the latest enclosure (integrated faceplate cover).</li>
+  <li data-he="&lt;b&gt;דוח סימולציה:&lt;/b&gt; בניית 5 אבות טיפוס: עבר. שחרור לייצור המוני: לא עבר (7 סעיפים קריטיים פתוחים). RF ואנטנה בסימולציה: לא ניתן לאימות."><b>Simulation report:</b> build the 5 prototypes: PASS. Release for volume production: NO-PASS (7 critical items open). RF / antenna by simulation: not verifiable.</li>
 </ul>
 
 <script>
@@ -338,6 +342,7 @@ body.he details.it summary .pill{margin-left:0;margin-right:auto}
    {t:'cost',pill:'aud',h:{en:'Cost: not proven cheaper yet',he:'עלות: עדיין לא הוכח שזול יותר'},p:{en:'Our own 18 Nov estimate for the comparable subtotal was $68.99; today it is $96.38 because more parts are JLCPCB extended parts. The original reference parts were never priced.',he:'ההערכה שלנו מ-18 בנובמבר לסכום ביניים דומה הייתה 68.99 דולר; כיום 96.38 דולר כי יותר רכיבים הם רכיבים מורחבים של JLCPCB. רכיבי הייחוס המקוריים מעולם לא תומחרו.'}},
    {t:'cost',pill:'fix',h:{en:'Battery protection is not on the board',he:'הגנת סוללה אינה על הלוח'},p:{en:'Use a protected cell or add the protection circuit back before ordering.',he:'יש להשתמש בסוללה מוגנת או להחזיר את מעגל ההגנה לפני הזמנה.'}},
    {t:'check',pill:'aud',h:{en:'Variant do-not-fit lists need an audit',he:'רשימות רכיבים שאינם מורכבים דורשות בדיקה'},p:{en:'Check the assembly variants before ordering from JLCPCB.',he:'יש לבדוק את גרסאות ההרכבה לפני הזמנה מ-JLCPCB.'}},
+   {t:'check',pill:'val',h:{en:'RF / antenna: no valid simulation, measure on hardware',he:'RF / אנטנה: אין סימולציה תקפה, יש למדוד על חומרה'},p:{en:'The openEMS runs depend on the mesh and did not converge, so no resonance or S11 can be quoted; the earlier 1.9 mm antenna-trim idea is withdrawn. The link margin to a headset at 2 m is about 27 dB even with pessimistic assumptions. Add a pi-network footprint and a probe point, and measure S11 with a NanoVNA on a built board.',he:'ריצות openEMS תלויות ברשת ולא התכנסו, ולכן אי אפשר לצטט תהודה או S11; רעיון קיצור האנטנה ב-1.9 מ"מ בוטל. מרווח הקישור לאוזניות ב-2 מטר כ-27 dB גם בהנחות פסימיות. יש להוסיף מקום לרשת pi ונקודת בדיקה, ולמדוד S11 עם NanoVNA על לוח שנבנה.'}},
    {t:'check',pill:'val',h:{en:'3D-print risk: tiny LED windows and thin walls',he:'סיכון להדפסה: חלונות LED זעירים וקירות דקים'},p:{en:'The LED windows (0.6 mm dots, 0.2 mm bridges) and the 0.4 mm light-shield walls are below the 0.8 mm detail guideline. Top-side parts clear the cover skin by only 0.10 mm. Not yet checked in the JLC3DP quote tool.',he:'חלונות ה-LED (נקודות 0.6 מ"מ, גשרים 0.2 מ"מ) וקירות מגן האור בעובי 0.4 מ"מ קטנים ממדריך הפרטים של 0.8 מ"מ. החלקים העליונים מרוחקים מהכיסוי רק 0.10 מ"מ. עדיין לא נבדק בכלי ההצעות של JLC3DP.'}},
    {t:'check',pill:'val',h:{en:'Prototype validation still to do',he:'אימות על אב טיפוס עדיין נדרש'},p:{en:'24-hour runtime, vibration effect on the compass and BLE range with the case closed are still to be measured.',he:'24 שעות פעולה, השפעת הרטט על המצפן וטווח BLE כשהמארז סגור עדיין צריכים למדוד.'}}];
   var FL=[['all','All','הכול'],['size','Size','גודל'],['thick','Thickness','עובי'],['cost','Cost','עלות'],['check','Checks','בדיקות']],fsel='all';
@@ -374,7 +379,7 @@ body.he details.it summary .pill{margin-left:0;margin-right:auto}
       sub.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});
       tab.querySelectorAll('.pane').forEach(function(p){p.classList.toggle('on',p.id==='p-'+b.dataset.p)});
       loadFrames(tab);
-      if(b.dataset.p==='sim-led'||b.dataset.p==='sim-fw')document.getElementById('simfull').href=b.dataset.p==='sim-fw'?'simulator/CheapWatch_Chip_Firmware_Simulator.html':'simulator/CheapWatch_LED_Daylight_Simulator.html';
+      if(b.dataset.p.indexOf('sim-')===0)document.getElementById('simfull').href={'sim-fw':'simulator/CheapWatch_Chip_Firmware_Simulator.html','sim-rep':'docs/CheapWatchR2_Simulation_Report.html','sim-led':'simulator/CheapWatch_LED_Daylight_Simulator.html'}[b.dataset.p];
     }});
   });
   var seg=document.querySelectorAll('#dlseg button');

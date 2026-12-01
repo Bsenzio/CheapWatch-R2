@@ -66,7 +66,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:2px 4px;b
 <header>
   <h1>CheapWatch R2 &mdash; Firmware, 3D, Circuit &amp; Power Simulator</h1>
   <small>CH592F (RISC-V + BLE 5) &middot; LSM6DS3TR-C IMU &middot; MMC5603 mag &middot; 3&times;74HC595 + 10 PMOS row switches &middot; 91 LEDs &middot; TP4054 charger &middot; XC6206 3V3 LDO &middot; ERM haptic &mdash; nets taken from your PCB</small>
-  <nav><button id="tab1" class="on">Watch &amp; Firmware</button><button id="tab2">Circuit &amp; Power Flow</button><button id="tab3">RF &amp; Antenna</button><button id="tab4">EM Results (openEMS)</button></nav>
+  <nav><button id="tab1" class="on">Watch &amp; Firmware</button><button id="tab2">Circuit &amp; Power Flow</button><button id="tab3">RF &amp; Antenna</button><button id="tab4">EM Results (openEMS)</button><button id="tab5">Risk &amp; Diagnostics</button></nav>
 </header>
 
 <!-- ================= TAB 1 ================= -->
@@ -277,7 +277,7 @@ Always yield inside loops, or the page will hang.</pre></details>
     <p class="note">The same link model drives the virtual phone in the first tab: scan RSSI, connect time, connection loss (supervision timeout) and the extra radio current from retransmissions.</p>
   </div>
   <div class="card wide"><h2>Real electromagnetic simulation and measurement</h2>
-    <p class="note" style="margin:0 0 6px">openEMS has no WebAssembly build (C++ with VTK/HDF5/Boost), so a field solver cannot run in this page. The model generated from your gerbers (<span class="mono">Simulator/openems/cheapwatch_antenna_openems.py</span> + <span class="mono">rects.json</span>) was run locally with openEMS v0.37.0 and the results are in the <b>EM Results</b> tab. The run is not fully converged and leaves out the case, battery and wrist, so treat it as an indication, not a validation.</p>
+    <p class="note" style="margin:0 0 6px">openEMS has no WebAssembly build (C++ with VTK/HDF5/Boost), so a field solver cannot run in this page. The model generated from your gerbers (<span class="mono">Simulator/openems/cheapwatch_antenna_openems.py</span> + <span class="mono">rects.json</span>) was run locally with openEMS v0.37.0 (see the <b>EM Results</b> tab). None of those runs is valid yet: the solver setup still has to be validated, so there is no simulated S11 to rely on.</p>
     <p class="note" style="margin:0">Ground truth for the real board: a NanoVNA (about $50) S11 sweep, target below &minus;10 dB over 2.402&ndash;2.480 GHz, then type the measured value into the &ldquo;Measured S11&rdquo; slider above to see the range impact; finish with a phone walk-away test and compare it with this tab.</p>
   </div>
 </main>
@@ -300,6 +300,30 @@ Always yield inside loops, or the page will hang.</pre></details>
       <li>A resonance this narrow needs more time-steps than the run used; the frequency of the S11 minimum can move a few percent, and the depth of the minimum is not reliable.</li>
       <li>Typical accuracy of this kind of model for resonance frequency is a few percent, so a shift of about 6&nbsp;% is at the edge of what it can distinguish.</li>
       <li>Do not change the antenna from this alone. Measure S11 with a VNA on a built board (case closed) and use the &ldquo;Measured S11&rdquo; slider in the RF tab.</li>
+    </ul></div>
+</main>
+<main class="ckt" id="pane5" hidden>
+  <div class="card wide"><h2>Design risk analysis &mdash; circuit, power and RF (DRC-style diagnostic)</h2>
+    <div id="rkGates" style="display:flex;gap:12px;flex-wrap:wrap"></div>
+    <div id="rkSum" class="note" style="margin:8px 0"></div>
+    <div class="row" style="gap:14px;flex-wrap:wrap">
+      <label style="min-width:0" title="Extra RF loss from the plastic case, lens and strap (dB)">Plastic loss <input type="number" id="rkPl" value="3" min="0" max="15" step="0.5" style="width:60px"> dB</label>
+      <label style="min-width:0" title="Share of time the display is on in the typical-use profile">Display on <input type="number" id="rkDu" value="20" min="1" max="100" step="1" style="width:60px"> %</label>
+      <label style="min-width:0" title="Connection interval used for the AR streaming case">AR conn. interval <input type="number" id="rkCi" value="15" min="7.5" step="7.5" style="width:60px"> ms</label>
+      <button id="rkCsv" class="sm">Download report (CSV)</button>
+    </div>
+    <p class="note" style="margin:6px 0 0">Automated diagnostic from the PCB netlist, a datasheet-based power model, the antenna geometry in the gerbers and the openEMS run. It does <b>not</b> replace the Altium ERC/DRC or tests on real hardware.</p>
+  </div>
+  <div class="card wide" id="rkTables"></div>
+  <div class="card wide"><h2>Risk factors (ranked)</h2><table id="rkReg"></table>
+    <p class="note">Risk score = likelihood (1&ndash;5) &times; impact (1&ndash;5), assessed by the author of this report from the check results above; Critical &ge; 16, High &ge; 10, Medium &ge; 5, Low &lt; 5. Only checks that are not PASS appear here.</p></div>
+  <div class="card wide"><h2>How the verdict is decided</h2>
+    <ul class="note" style="margin:0;padding-left:18px">
+      <li><b>PASS</b> the check meets its rule. <b>WARN</b> it misses the rule or is at its edge, but nothing is proven broken. <b>FAIL</b> a confirmed defect (measured, computed from the netlist, or from a converged simulation). <b>OPEN</b> it cannot be judged without a measurement or test that has not been done.</li>
+      <li>Severity: Minor = 1, Major = 2, Critical = 3. Points lost = severity &times; (WARN 1, OPEN 1.5, FAIL 3); score = 100 % &minus; points lost / maximum.</li>
+      <li><b>Prototype build gate (5 units): PASS</b> when there is no FAIL and the score is at least 70 %. The prototype is how the OPEN items get measured.</li>
+      <li><b>Volume release gate: PASS</b> only when there is no FAIL, every Critical check is PASS, and the score is at least 90 %.</li>
+      <li>A simulation that has not converged can never produce a FAIL on its own: it is capped at WARN.</li>
     </ul></div>
 </main>
 
@@ -1066,7 +1090,7 @@ function drawAntInfo(){
   f.push(['NOTE',`LED ${antNear?antNear.ref:''} sits ${antNear?antNear.d.toFixed(1):'?'} mm from the radiator and the ring wraps around the window: ring copper and LEDs load the antenna, expect lower efficiency than a free-standing reference.`]);
   f.push(['NOTE','The board is a 38 mm disc (0.31 λ): a small ground plane gives a broad, low-efficiency pattern and makes the antenna sensitive to the wrist, case and lens.']);
   f.push(['NOTE',`Another conductor runs about ${M.clear_other_nets_mm} mm from the antenna. The PCB data does not name its net: check it in Altium.`]);
-  f.push(['CHECK','This is WCH’s reference F-antenna footprint for 1.6 mm FR4; your board is also about 1.6 mm and the antenna window is copper-free on every inner layer, so the radiator sees the same stack. The openEMS run (EM Results tab) puts the resonance below the BLE band, but it is not converged and omits the case, battery and wrist: confirm with a VNA S11 sweep on a board with the case closed, on a wrist if possible, before changing the antenna.']);
+  f.push(['CHECK','This is WCH’s reference F-antenna footprint for 1.6 mm FR4; your board is also about 1.6 mm and the antenna window is copper-free on every inner layer, so the radiator sees the same stack. No valid openEMS result exists yet (see the EM Results tab), so the resonance and match are unknown: confirm with a VNA S11 sweep on a board with the case closed, on a wrist if possible, before changing the antenna.']);
   const cl={OK:'--ok',RISK:'--warn',NOTE:'--acc',CHECK:'--mut'};
   $('antF').innerHTML=f.map(([k,t])=>`<div style="margin:0 0 8px"><span class="pill" style="background:var(${cl[k]})">${k}</span> <span style="font-size:12.5px">${t}</span></div>`).join('');
 }
@@ -1102,7 +1126,7 @@ $('bench').onclick=()=>{boot();setRun(false);const bl=bucketLen;bucketLen=86400/
   log('24 h benchmark '+(ok?'complete':'stopped early')+': average load '+fmtI(COMPS.reduce((a,c)=>a+S.Q[c],0)/S.t)+(S.dead?'  BATTERY EMPTY at '+fmtT(S.tDead):''));};
 ['sRaise','sBtn','sSync','sDur','stimOn'].forEach(id=>$(id).addEventListener('change',()=>{S.stim=[];S.stimTo=S.t;scheduleStim(S.t+86400*2);}));
 /* ---------- EM Results tab (openEMS runs embedded at build time) ---------- */
-const EMCOL={base:'#ff6a5a',trim:'#3ddc97'};
+const EMCOL={base:'#ff6a5a',trim:'#3ddc97',basev:'#c792ea',trimv:'#4cc2ff'};
 const emMl=s=>-10*Math.log10(Math.max(1e-3,1-Math.pow(10,s/10)));
 function emAt(run,f){const a=run.s11;let i=0;while(i<a.length-2&&a[i+1][0]<f)i++;const p=a[i],q=a[i+1],t=(f-p[0])/(q[0]-p[0]);return p[1]+(q[1]-p[1])*t;}
 function emInfo(run){const a=run.s11;let mi=0;a.forEach((p,i)=>{if(p[1]<a[mi][1])mi=i;});const inb=a.filter(p=>p[0]>=2.402&&p[0]<=2.480).map(p=>p[1]);
@@ -1125,28 +1149,173 @@ function emTable(){
   EM.runs.forEach(run=>{const m=emInfo(run),ok=m.worst<=-10;
     h+=`<tr><td style="color:${EMCOL[run.id]}">${run.label}</td><td class="mono">${m.smin.toFixed(1)} dB @ ${m.fmin.toFixed(3)} GHz</td><td class="mono">${m.b0.toFixed(1)}</td><td class="mono">${m.b1.toFixed(1)}</td><td class="mono">${m.b2.toFixed(1)}</td>
     <td class="mono" style="color:var(${ok?'--ok':'--warn'})">${m.worst.toFixed(1)} dB ${ok?'(meets -10)':'(above -10)'}</td><td class="mono">${emMl(m.b1).toFixed(2)} dB</td>
-    <td class="note">${run.steps?run.steps.toLocaleString()+' steps':''}${run.converged?', converged':', <b>not converged</b>'}${run.end_db!=null?' ('+run.end_db.toFixed(1)+' dB)':''}${run.wall_s?', '+Math.round(run.wall_s/60)+' min':''}${run.dir_dbi!=null?', Dmax '+run.dir_dbi.toFixed(2)+' dBi':''}</td></tr>`;});
+    <td class="note"><b>${run.valid?'':'Not valid.'}</b> ${run.note||''}<br>${run.steps?run.steps.toLocaleString()+' steps':''}${run.converged?', converged':', <b>not converged</b>'}${run.end_db!=null?' ('+run.end_db.toFixed(1)+' dB)':''}${run.wall_s?', '+Math.round(run.wall_s/60)+' min':''}${run.dir_dbi!=null?', Dmax '+run.dir_dbi.toFixed(2)+' dBi':''}</td></tr>`;});
   $('emT').innerHTML=h;
 }
 function emInit(){
   if(!EM.runs.length){$('emStatus').textContent='No openEMS results were embedded in this build.';return;}
-  const base=EM.runs[0],m=emInfo(base),nc=EM.runs.some(r=>!r.converged);
-  $('emStatus').innerHTML=`<b>${EM.tool}.</b> As designed, the S11 minimum is ${m.smin.toFixed(1)} dB at ${m.fmin.toFixed(3)} GHz and ${m.b1.toFixed(1)} dB at 2.44 GHz (mismatch loss ${emMl(m.b1).toFixed(1)} dB). `+(nc?'<b>The run did not converge</b>, so the position of the minimum may move a few percent. ':'')+'This is an indication of detuning, not a validation: no case, battery or wrist is modelled.';
+  const okRuns=EM.runs.filter(r=>r.valid);
+  $('emStatus').innerHTML=`<b>${EM.tool}.</b> `+(okRuns.length?'':'<b>No valid result yet.</b> ')+`${EM.runs.length} runs were made and none of them can be used for a decision: the runs without vias had floating ground planes and did not converge; the runs with the 443 vias give S11 of about 0 dB at every frequency (total reflection), which is not physical, and the cause has not been found. The curves are kept below only to document the work. Next step: validate the solver setup on a structure with a known answer, then fix the port/model.`;
   emTable();
   $('emStack').innerHTML='<tr><th>Layer</th><th>Thickness</th><th>Model</th></tr>'+EM.stack.map(r=>`<tr><td>${r[0]}</td><td class="mono">${r[1]}</td><td class="mono">${r[2]}</td></tr>`).join('');
   if(EM.trim_png){$('emTrim').src='data:image/png;base64,'+EM.trim_png;}
   if(EM.trim)$('emTrimN').innerHTML=`Open end of the meander at PCB (${EM.trim.tip[0]}, ${EM.trim.tip[1]}) mm. Proposed cut: shorten the left vertical arm so it ends at <b>y = ${EM.trim.cut[1]} mm</b> (x about ${EM.trim.cut[0]}); this removes ${EM.trim.trim_mm} mm of electrical length (${EM.trim.removed_mm2} mm&sup2; of copper) from a ${EM.trim.path_mm} mm path. The length comes from scaling the frequency (2.285 to 2.44 GHz), not from a calculation; <b>do not apply it before a VNA measurement confirms the shift</b>.`;
   $('emFF').innerHTML=EM.runs.filter(r=>r.ff).map(r=>`<figure style="margin:0;flex:1;min-width:260px"><img src="data:image/png;base64,${r.ff}" style="width:100%;border:1px solid var(--line);border-radius:8px;background:#fff"><figcaption class="note">${r.label}</figcaption></figure>`).join('');
   const b=$('emBtns');b.innerHTML='';
-  EM.runs.forEach(run=>{const bt=document.createElement('button');bt.textContent='Use S11 @ 2.44 GHz of "'+run.label+'" in the link budget';bt.onclick=()=>{const s=Math.max(-25,Math.min(-1,Math.round(emAt(run,2.44)*2)/2));$('rfS11').value=s;readRF();drawLink();tab(3);};b.appendChild(bt);});
+  EM.runs.filter(r=>r.valid).forEach(run=>{const bt=document.createElement('button');bt.textContent='Use S11 @ 2.44 GHz of "'+run.label+'" in the link budget';bt.onclick=()=>{const s=Math.max(-25,Math.min(-1,Math.round(emAt(run,2.44)*2)/2));$('rfS11').value=s;readRF();drawLink();tab(3);};b.appendChild(bt);});
   const dl=document.createElement('button');dl.className='sm';dl.textContent='Download S11 (CSV)';dl.onclick=()=>{const a=EM.runs[0].s11;let t='GHz,'+EM.runs.map(r=>'S11_dB['+r.id+']').join(',')+'\n';a.forEach((p,i)=>{t+=p[0]+','+EM.runs.map(r=>(r.s11[i]||[0,''])[1]).join(',')+'\n';});
     const u=URL.createObjectURL(new Blob([t],{type:'text/csv'})),l=document.createElement('a');l.href=u;l.download='cheapwatch_antenna_s11_openems.csv';l.click();setTimeout(()=>URL.revokeObjectURL(u),2000);};b.appendChild(dl);
   $('emPlot').addEventListener('mousemove',ev=>{const cv=$('emPlot'),r=cv.getBoundingClientRect(),x=(ev.clientX-r.left)*cv.width/r.width,f=EMX.f0+(x-EMX.l)/(cv.width-EMX.l-EMX.r)*(EMX.f1-EMX.f0);
     if(f<EMX.f0||f>EMX.f1){$('emHover').textContent='';return;}$('emHover').textContent=f.toFixed(3)+' GHz   '+EM.runs.map(run=>run.id+': '+emAt(run,f).toFixed(1)+' dB').join('   ');});
 }
+/* ---------- Risk & Diagnostics (DRC-style report) ---------- */
+const RK_PTS={PASS:0,WARN:1,OPEN:1.5,FAIL:3},RK_COL={PASS:'--ok',WARN:'--warn',FAIL:'--led',OPEN:'--c-halt'},RK_SEV=['','Minor','Major','Critical'];
+/* risk register text: id -> [likelihood 1-5, impact 1-5, risk factor, mitigation, how to verify] */
+const RKM={
+ P1:[5,2,'The NTC divider (R5/RT1) sits permanently across 3V3 and dominates standby current, so a watch left unused empties the cell in weeks.','Power the divider from a GPIO (high only while measuring) or use a much higher-value pull-up/NTC pair.','Measure sleep current at the battery connector; target below 20 uA.'],
+ P2:[3,4,'Typical-use runtime does not reach the 24 h target.','Lower LED brightness/duty, shorter display time-out, longer connection interval when idle.','Run the real firmware with a current logger over a full usage profile.'],
+ P3:[2,3,'Peak battery current (motor + all LEDs + radio) exceeds what the cell and its protection board allow.','Limit simultaneous motor and full-display events; check the cell discharge rating.','Scope the battery current during motor start with the display lit.'],
+ P4:[4,2,'At low battery under peak load the 3V3 rail sags below 3.3 V: LEDs dim and the MCU may brown out.','Cut off at a higher battery voltage, reduce brightness below about 3.5 V, or use a lower-dropout regulator.','Measure 3V3 at 3.0-3.3 V battery while the motor runs and the display is lit.'],
+ P5:[2,3,'Charge current is too high for the cell.','Increase RPROG.','Measure charge current with a USB meter.'],
+ P6:[2,2,'Charging only starts if the MCU boots and drives CHG_EN high; a bad firmware image leaves the watch uncharged.','Make the bootloader/default firmware enable charging within the safe temperature window, or add a hardware default.','Flash a blank/crashing image and try to charge.'],
+ C1:[2,4,'A pad that should be connected is left floating.','Fix in Altium and re-run ERC.','Altium ERC + compare PCB to schematic.'],
+ C2:[2,4,'Insufficient decoupling gives resets, noisy ADC or poor RF.','Add capacitors at each supply pin.','Check ripple with a scope under load.'],
+ C3:[2,4,'USB-C host does not supply VBUS without CC pull-downs.','Fit 5.1 k from CC1 and CC2 to GND.','Plug into a USB-C charger.'],
+ C4:[2,3,'USB ESD damage in the field.','Keep the TVS at the connector.','ESD gun test or review.'],
+ C5:[2,4,'The LED shift-register chain mis-clocks or powers up lit.','Check SRCLR, OE_N and the QH-to-SER chain.','Bring-up: scan test pattern; probe OE_N at power-up.'],
+ C6:[2,3,'Motor switching spikes damage the driver or reset the MCU.','Keep the flyback diode and gate resistor.','Scope MOTOR_NEG and 3V3 while the motor starts.'],
+ C7:[2,3,'Reset or boot line floats and the MCU misbehaves.','Keep the pull-ups.','Bring-up.'],
+ C8:[3,5,'The 32 MHz crystal has no external load capacitors; if the internal load capacitance does not match the crystal, the radio carrier is off frequency and BLE connections fail or have poor range.','Read the crystal CL in its datasheet, set the MCU load-capacitor field to match, and add DNP 0402 footprints for external load caps.','Measure the carrier frequency error with a BLE sniffer or spectrum analyser.'],
+ C9:[4,1,'Programming needs SW3 in DBG; in that position the I2C sensors are disconnected.','Document the switch positions; consider a header for production.','Bring-up.'],
+ C10:[2,3,'LED matrix wiring error or overcurrent on a driver pin.','Verify rows/columns and per-pin current.','Lamp test on the first board.'],
+ R1:[2,4,'Copper under the radiator detunes the antenna.','Clear the keep-out on all layers.','Gerber review.'],
+ R2:[2,3,'Feed line is off 50 ohm and adds mismatch.','Adjust the trace width for the actual stackup.','Ask the fab for impedance control or test coupon.'],
+ R3:[3,4,'The RF net has only the antenna and the MCU pin: no matching network and no probe point, so a detuned antenna cannot be tuned without cutting the board, and S11 cannot be measured conducted.','Add a pi-network footprint (0 ohm series, two shunt pads DNP) and a coax/probe pad at the feed on the next spin.','Fit and tune with a NanoVNA.'],
+ R4:[3,2,'An unidentified conductor 0.21 mm from the antenna couples to it and detunes it.','Identify the net in Altium; increase clearance or remove it.','Check the copper in Altium.'],
+ R5:[4,3,'The LED ring passes about 1.6 mm from the radiator and loads it, lowering efficiency and shifting the resonance.','Keep the ring out of a wider zone near the antenna or leave a gap; verify with measurement.','VNA with LEDs on and off.'],
+ R6:[3,2,'The 38 mm board is a small ground plane (about 0.3 wavelength): broad, low-efficiency pattern that depends on the wrist and case.','Accept; measure on a wrist.','Measure on a wrist with the case closed.'],
+ R7:[3,4,'There is no valid simulation of the antenna, so its resonance relative to the BLE band is unknown and the real antenna may be detuned.','Do not change the antenna before measuring; fix and validate the solver setup, or measure S11 on a built board.','Measure S11 on a built board with the case closed.'],
+ R8:[3,3,'The match across the BLE band is unknown (no valid simulation, nothing measured).','Add the matching footprint (see R3) so the match can be tuned after fabrication.','Measure S11.'],
+ R9:[2,4,'Link margin to the headset is too small with real losses.','Improve antenna match, reduce plastic loss.','Measure packet loss at 1-2 m with the headset.'],
+ R10:[2,3,'Range to a phone is below expectations.','Improve antenna match and body clearance.','Walk-away test with a phone.'],
+ R11:[3,4,'Antenna performance with the case closed, battery fitted and watch on the wrist has not been measured.','Build the prototypes with RF access (see R3) and measure.','NanoVNA S11 sweep 2.0-2.8 GHz, case closed, worn.'],
+ R12:[3,3,'Case, lens and strap material, thickness and any pigment or coating are not documented; conductive fillers can cost several dB.','Record the materials; avoid carbon-filled or metallic materials near the antenna.','S11 and range with and without the case.'],
+ B1:[4,3,'A 100 ms connection interval gives about 100 ms of orientation latency, too slow for comfortable AR.','Use a 15-30 ms interval and no slave latency while streaming; relax when idle.','Time-stamp heading packets at the headset.'],
+ B2:[3,5,'The CH592F stack may not interoperate with the CYW55513-based central (pairing, connection parameters, OTA).','Test early against the real central, or first on a CH592 eval board with a WCH-LinkE.','Pair, connect, stream and update over the air with the real central.'],
+ B4:[2,3,'No way to flash firmware.','Keep USB D+/D- and the boot button.','Flash a board over USB.'],
+ F1:[4,4,'Heading error from the motor magnet, battery and any ferrite near the magnetometer.','Hard/soft-iron calibration in the assembled case; sample the magnetometer with the motor off.','Rotate the assembled watch and compare heading with a reference compass.'],
+ F4:[3,3,'The simulator runs a JavaScript model, not the compiled CH592F firmware: timing, BLE stack behaviour and power may differ.','Run the real firmware on a prototype and compare with this model.','Current logging and a BLE sniffer on real hardware.'],
+ V1:[2,5,'An unnoticed schematic/PCB or rule violation reaches fabrication.','Run ERC, DRC and compare PCB to schematic in Altium with the project open.','Altium reports with zero unexplained items.'],
+ V2:[3,4,'Assumed values in this model (currents, losses, sensitivities) are wrong.','Execute the bring-up test plan on the first boards.','Programming, charging, battery life, compass with motor, BLE range with case closed.']
+};
+let rkRaw=null;
+function rkChecks(){
+  const P=NET.pins,np={};for(const r in P)for(const p in P[r]){const n=P[r][p];if(n)(np[n]=np[n]||[]).push(r+'.'+p);}
+  const pn=(r,p)=>(P[r]||{})[p],oth=(r,p)=>{const e=Object.entries(P[r]||{}).filter(([k,n])=>k!==String(p)&&n);return e.length?e[0][1]:null;};
+  const hasP=(net,re)=>(np[net]||[]).some(x=>re.test(x.split('.')[0]));
+  const rows=[];const add=(id,cat,sev,title,st,val,lim,basis,note)=>rows.push({id,cat,sev,title,st,val,lim,basis,note});
+  const rkBase=()=>({mode:'sleep',mhz:16,lit:0,bright:128,ble:{want:true,int:1000,dbm:0,mode:'off',ci:100,lat:0,per:0},imu:{odr:0,wom:true,gyro:false},magRate:0,motor:0,temp:25,jp1:false,usb:false,chgEn:false,soc:.5,vbat:3.7,sense:false});
+  const BL=(m,ci)=>({want:true,int:1000,dbm:0,mode:m,ci,lat:0,per:0}),I=o=>elec(Object.assign(rkBase(),o));
+  const capmAh=cap(),duty=Math.max(1,+$('rkDu').value||20)/100,arCi=Math.max(7.5,+$('rkCi').value||15),plastic=Math.max(0,+$('rkPl').value||0);
+  const iDeep=I({}).ibat,iConn=I({ble:BL('conn',100),imu:{odr:26,wom:false,gyro:false}}).ibat;
+  const dispO=ci=>({mode:'run',mhz:16,lit:30,bright:128,ble:BL('conn',ci),imu:{odr:52,wom:false,gyro:false},magRate:10});
+  const iDisp=I(dispO(100)).ibat,iDispAR=I(dispO(arCi)).ibat,iConnAR=I({ble:BL('conn',arCi),imu:{odr:52,wom:false,gyro:false}}).ibat;
+  const hrs=u=>capmAh*1000/u;
+  /* ---- POWER ---- */
+  const dDeep=hrs(iDeep)/24;
+  add('P1','Power & battery',2,'Standby (deep-sleep) current / shelf runtime',dDeep>=60?'PASS':dDeep>=20?'WARN':'FAIL',(iDeep).toFixed(0)+' uA = '+dDeep.toFixed(0)+' days','>= 60 days','Model (netlist + datasheet)',`NTC divider R5/RT1 draws ${(I({}).parts.ntc).toFixed(0)} uA = ${(100*I({}).parts.ntc/iDeep).toFixed(0)} % of standby; the MCU sleeps at about ${A.sleep.v} uA.`);
+  const Iavg=duty*iDisp+(1-duty)*iConn,hAvg=hrs(Iavg);
+  add('P2','Power & battery',3,'Runtime at typical use (24 h target)',hAvg>=24?'PASS':hAvg>=12?'WARN':'FAIL',hAvg.toFixed(0)+' h ('+(Iavg/1000).toFixed(2)+' mA avg)','>= 24 h','Model (netlist + datasheet)',`${capmAh} mAh; display on ${(duty*100).toFixed(0)} % (30 LEDs, 16 MHz, IMU 52 Hz, mag 10 Hz, BLE 100 ms), connected idle otherwise. Display on continuously: ${hrs(iDisp).toFixed(1)} h.`);
+  const pk=I({mode:'run',lit:91,bright:255,ble:BL('conn',100),motor:1}),pkC=pk.ibat/1000/capmAh;
+  add('P3','Power & battery',2,'Peak battery current (all LEDs + motor + radio)',pkC<=1?'PASS':pkC<=2?'WARN':'FAIL',(pk.ibat/1000).toFixed(0)+' mA = '+pkC.toFixed(2)+' C','<= 1 C','Model',`Motor assumed ${A.motor.v} mA; the start-up surge of an ERM motor is not modelled.`);
+  const lo=elec(Object.assign(rkBase(),{mode:'run',lit:91,bright:255,motor:1,vbat:3.0}));
+  add('P4','Power & battery',2,'3V3 rail at battery cut-off under peak load',lo.v3>=3.135?'PASS':lo.v3>=2.7?'WARN':'FAIL',lo.v3.toFixed(2)+' V','>= 3.135 V (-5 %)','Model (XC6206 dropout ~2.5 ohm)','LEDs dim and the MCU sees a sagging rail when the cell is nearly empty and the motor and display run together.');
+  const ich=1000/A.rprog.v,cC=ich/capmAh;
+  add('P5','Power & battery',2,'Charge current',cC<=.5?'PASS':cC<=1?'WARN':'FAIL',ich.toFixed(0)+' mA = '+cC.toFixed(2)+' C','<= 0.5 C','Netlist (R2+R3 = '+A.rprog.v+' k) + TP4054 datasheet','TP4054 IBAT = 1 V / RPROG x 1000.');
+  const r4=oth('R4',1);
+  add('P6','Power & battery',1,'Charging independent of firmware',(np.CHG_EN||[]).length&&r4==='GND'?'WARN':'PASS','CHG_EN: '+(np.CHG_EN||[]).join(' '),'default state allows charging','Netlist',`CHG_EN has a pull-down (R4 to ${r4}): the TP4054 only charges once the MCU boots and drives CHG_EN high. This is intentional (NTC temperature gating) but makes charging firmware-dependent.`);
+  /* ---- CIRCUIT ---- */
+  const unc=[];for(const r in P)for(const p in P[r])if(!P[r][p])unc.push(r+'.'+p);
+  const expl=(x)=>{const [r,p]=x.split('.');return (/^U[678]$/.test(r)&&p==='17')||(r==='U8'&&['4','5','6','7','9'].includes(p))||(/^J[12]$/.test(r)&&['3','4'].includes(p))||(/^SW[12]$/.test(r)&&/^MH/.test(p))||((r==='SW3'||r==='USB1')&&p==='')||(r==='U4'&&['9','10','11'].includes(p));};
+  const bad=unc.filter(x=>!expl(x));
+  add('C1','Circuit (netlist)',3,'Unconnected pads',bad.length?'FAIL':'PASS',unc.length+' pads without a net, '+bad.length+' unexplained','0 unexplained','Netlist',bad.length?'Unexplained: '+bad.join(', '):'All explained: exposed pads (U6-U8), unused 74HC595 outputs on U8, connector/switch shield and mounting tabs, LSM6DS3 INT2/NC pins.');
+  const ics=Object.keys(P).filter(r=>/^U\d+$/.test(r)&&r!=='U1'&&(np['3V3']||[]).some(x=>x.startsWith(r+'.'))),capsA=Object.keys(P).filter(r=>/^C\d+$/.test(r)).filter(r=>{const v=Object.values(P[r]);return v.length===2&&v.includes('3V3')&&v.includes('GND');});
+  const bulk=Object.keys(P).filter(r=>/^C\d+$/.test(r)&&(NET.parts[r]||[])[1]&&/100uF/.test(NET.parts[r][1])&&Object.values(P[r]).includes('VBAT'));
+  add('C2','Circuit (netlist)',3,'Supply decoupling',capsA.length>=ics.length&&bulk.length?'PASS':'WARN',capsA.length+' caps 3V3-GND for '+ics.length+' ICs; VBAT bulk '+(bulk.join(',')||'none'),'>= 1 per IC + bulk on VBAT','Netlist','Placement distance to each supply pin is not checked here.');
+  const cc=oth('R8',1)==='GND'&&pn('R8','1')==='CC1'&&oth('R9',1)==='GND'&&pn('R9','1')==='CC2';
+  add('C3','Circuit (netlist)',3,'USB-C CC pull-downs',cc?'PASS':'FAIL','R8 -> CC1, R9 -> CC2 to GND','5.1 k on CC1 and CC2','Netlist','Needed for a USB-C charger to supply VBUS.');
+  const d1=Object.values(P.D1||{});
+  add('C4','Circuit (netlist)',2,'USB ESD protection',['USB_DP','USB_DM','GND','5V_IN'].every(n=>d1.includes(n))?'PASS':'WARN','D1 USBLC6 on '+[...new Set(d1)].join(', '),'TVS on D+/D-/VBUS','Netlist','');
+  const reg=['U6','U7','U8'],chainOk=reg.every(u=>pn(u,'10')==='3V3'&&pn(u,'13')==='LED_OE_N')&&pn('U6','14')==='LED_DATA'&&pn('U6','9')===pn('U7','14')&&pn('U7','9')===pn('U8','14')&&hasP('LED_OE_N',/^R21$/);
+  add('C5','Circuit (netlist)',3,'LED shift-register chain and control',chainOk?'PASS':'FAIL','SRCLR=3V3, OE_N pulled up by R21, DATA -> U6 -> U7 -> U8','SRCLR high, OE_N defined, chain intact','Netlist','Outputs are disabled while the MCU is in reset because OE_N is pulled high.');
+  const hap=pn('Q2','3')==='MOTOR_NEG'&&pn('Q2','2')==='GND'&&new Set(Object.values(P.D94||{})).has('VBAT')&&new Set(Object.values(P.D94||{})).has('MOTOR_NEG')&&hasP('ERM_GATE',/^R14$/)&&hasP('ERM_GATE',/^R15$/);
+  add('C6','Circuit (netlist)',2,'Haptic driver (low-side switch, flyback, gate resistors)',hap?'PASS':'FAIL','Q2 low side, D94 across motor, R14 series, R15 pull-down','flyback + gate pull-down','Netlist','');
+  add('C7','Circuit (netlist)',2,'Reset and boot pull-ups',oth('R7','2')==='3V3'&&oth('R6','2')==='3V3'?'PASS':'WARN','R7 on RESET_N, R6 on BUTTON_BOOT_N','pulled to 3V3','Netlist','');
+  const xc=[...(np.XTAL_IN||[]),...(np.XTAL_OUT||[])].filter(x=>x.startsWith('C')).length;
+  add('C8','Circuit (netlist)',3,'32 MHz crystal load capacitance',xc?'PASS':'OPEN',xc+' external load caps','CL matched','Netlist','No external capacitors on XTAL_IN/XTAL_OUT: the MCU internal load capacitance (10 pF + 2 pF x RB_XT32M_C_LOAD) must match the CL of crystal Y1 (C383840) and the firmware must set it. Not verifiable from the netlist.');
+  add('C9','Circuit (netlist)',1,'Debug / I2C pin sharing (SW3)','WARN','PB14/PB15 via SW3','one function at a time','Netlist','SW3 selects I2C or the 2-wire debug on the same MCU pins: the sensors are cut off while flashing in DBG position.');
+  const keys=new Set(),LEDm=LED.filter(l=>l.row!==undefined);LEDm.forEach(l=>keys.add(l.row+','+l.col));const ionm=I({lit:1,mode:'run'}).ion/1000;
+  add('C10','Circuit (netlist)',2,'LED matrix addressing and per-pin current',LEDm.length===91&&keys.size===91&&ionm<=4?'PASS':'FAIL',LEDm.length+' LEDs, '+keys.size+' unique row/col pairs, '+ionm.toFixed(1)+' mA per LED','91 unique; <= 4 mA per driver pin (conservative)','Netlist + model','Each column driver sinks one LED at a time (1/10 duty).');
+  /* ---- RF ---- */
+  const M=ANT.metrics,cov=M.coverage_under,win=Math.max(cov.G1,cov.G2,cov.GBL),z=z0(.35,.2104,4.4),lam0=299.792458/2.44;
+  add('R1','RF & antenna',3,'Copper-free window under the radiator',win<.2?'PASS':win<.4?'WARN':'FAIL',(win*100).toFixed(0)+' % worst inner/bottom layer in the +1 mm box','< 20 %','Gerbers','Same keep-out as the 1.6 mm reference.');
+  add('R2','RF & antenna',2,'Feed line impedance',z>=45&&z<=55?'PASS':z>=40&&z<=60?'WARN':'FAIL',z.toFixed(1)+' ohm','50 ohm +/-10 %','Calculation (Hammerstad, 0.35 mm over 0.21 mm, er 4.4)','Describes the trace only, not the antenna input impedance.');
+  const rfp=np.RF||[],pass=rfp.filter(x=>!/^(AE1|U3)\./.test(x));
+  add('R3','RF & antenna',2,'Matching network and RF test point',pass.length?'PASS':'WARN',rfp.join(' ')+(pass.length?'':' only'),'pi-network footprint + probe pad','Netlist','The RF net connects only the antenna and the MCU pin. A detuned antenna cannot be tuned without cutting the board, and S11 cannot be measured conducted.');
+  add('R4','RF & antenna',2,'Clearance to other copper',M.clear_other_nets_mm>=.3?'PASS':M.clear_other_nets_mm>=.15?'WARN':'FAIL',M.clear_other_nets_mm+' mm','>= 0.3 mm','Gerbers','The net of that conductor is not named in the exported PCB data: identify it in Altium.');
+  const nd=antNear?antNear.d:null;
+  add('R5','RF & antenna',2,'Distance from the LED ring to the radiator',nd==null?'OPEN':nd>=3?'PASS':nd>=1?'WARN':'FAIL',nd==null?'loading':antNear.ref+' at '+nd.toFixed(1)+' mm','>= 3 mm','Gerbers + PCB data','LED bodies and the ring copper load the antenna.');
+  add('R6','RF & antenna',1,'Ground-plane size',38/lam0>=.5?'PASS':'WARN',(38/lam0).toFixed(2)+' wavelength (38 mm)','>= 0.5 wavelength','Geometry','A small ground plane gives a broad, low-efficiency, body-sensitive pattern.');
+  const e0=EM.runs.find(r=>r.valid),e1=null;      // only a validated run may drive a verdict
+  if(e0){const m=emInfo(e0),off=(m.fmin-2.441)/2.441*100,conv=e0.converged,okOff=Math.abs(off)<=2;
+    add('R7','RF & antenna',3,'Simulated resonance inside the BLE band',okOff?'PASS':conv?'FAIL':'WARN',m.fmin.toFixed(3)+' GHz ('+(off>0?'+':'')+off.toFixed(1)+' %)','2.441 GHz +/-2 %','openEMS'+(conv?'':' (NOT converged)'),(conv?'':'Capped at WARN because the run did not converge. ')+'Does not include case, battery or wrist.'+(e1?` Trimmed-tip run: minimum at ${emInfo(e1).fmin.toFixed(3)} GHz.`:''));
+    add('R8','RF & antenna',3,'Simulated S11 across the BLE band (2.402-2.480 GHz)',m.worst<=-10?'PASS':conv?'FAIL':'WARN','worst '+m.worst.toFixed(1)+' dB, mismatch loss '+emMl(m.b1).toFixed(1)+' dB @ 2.44','<= -10 dB','openEMS'+(conv?'':' (NOT converged)'),conv?'':'Capped at WARN because the run did not converge.');
+  }else{const nv='No valid openEMS result: the runs so far are unconverged or physically implausible (see the EM Results tab).';add('R7','RF & antenna',3,'Simulated resonance inside the BLE band','OPEN','no valid simulation','2.441 GHz +/-2 %','openEMS',nv);add('R8','RF & antenna',3,'Simulated S11 across the BLE band','OPEN','no valid simulation','<= -10 dB','openEMS',nv);}
+  const s11=e0?emInfo(e0).worst:-3,rfCase=()=>{const k={s11:RFP.s11,body:RFP.body};RFP.s11=s11;RFP.body=k.body+plastic;const m=margins(2),r={m2:Math.min(m.up,m.dn),d90:maxRange(1.28*RFP.sigma),d99:maxRange(2.33*RFP.sigma)};Object.assign(RFP,k);return r;},rc=rfCase();
+  const basis=`efficiency ${RFP.eff} dB, S11 ${s11.toFixed(1)} dB (${e0?'simulated':'assumed worst case'}), body ${RFP.body} dB, plastic ${plastic} dB, ${RFP.n>0?'indoor n '+RFP.n:''}`;
+  add('R9','RF & antenna',3,'Link margin to the headset at 2 m (worst-case losses)',rc.m2>=20?'PASS':rc.m2>=10?'WARN':'FAIL',rc.m2.toFixed(1)+' dB','>= 20 dB','Link model (assumed sensitivities)',basis+'; phone/central RX -92 dBm assumed, the real central (CYW55513) is not characterised.');
+  add('R10','RF & antenna',2,'Range to a phone, 90 % reliable, indoor',rc.d90>=10?'PASS':rc.d90>=5?'WARN':'FAIL',fmtD(rc.d90),'>= 10 m','Link model',basis);
+  add('R11','RF & antenna',3,'Antenna measured on hardware (case closed, worn)','OPEN','not measured','S11 < -10 dB, 2.402-2.480 GHz','Measurement','Needs a built board and a NanoVNA.');
+  add('R12','RF & antenna',2,'Plastic parts: material, thickness, fillers','OPEN','not documented ('+plastic+' dB assumed)','known er, loss tangent, no conductive filler','Documentation','Housing, light shield, faceplate, lens and strap.');
+  /* ---- BLE / AR ---- */
+  const ci=S?S.ble.ci:100,arH=hrs(duty*iDispAR+(1-duty)*iConnAR);
+  add('B1','BLE link & AR use',2,'Orientation latency for AR (connection interval)',ci<=30?'PASS':'WARN','firmware interval '+ci+' ms','<= 30 ms while streaming','Model',`At ${arCi} ms the typical-use runtime would be ${arH.toFixed(0)} h (${arH>=24?'still meets':'misses'} 24 h).`);
+  add('B2','BLE link & AR use',3,'Interoperability with the central (Infineon KIT_PSE84_AI, CYW55513)','OPEN','not tested','pair + stream + OTA','Test plan','Suggested in the design brief: test on a CH592 eval board with a WCH-LinkE first.');
+  const usb=pn('U3','12')==='USB_DP'&&pn('U3','13')==='USB_DM'&&pn('U3','17')==='BUTTON_BOOT_N';
+  add('B4','BLE link & AR use',2,'Firmware loading path (USB bootloader)',usb?'PASS':'FAIL','USB_DP/DM on U3.12/13, boot button on U3.17','USB + boot button present','Netlist','');
+  /* ---- FIRMWARE & SENSING ---- */
+  add('F1','Firmware & sensing',3,'Magnetometer interference (motor, battery, ferrite)','OPEN','not measured','heading error within spec','Measurement','The 3D model puts the ERM motor and the cell in the case with the magnetometer; calibration in the assembled case is required.');
+  add('F4','Firmware & sensing',2,'Firmware under test is a model, not the compiled CH592F image','OPEN','JavaScript model','real firmware on hardware','Test plan','');
+  /* ---- VERIFICATION ---- */
+  add('V1','Verification status',3,'Altium ERC / DRC / PCB-to-schematic compare','OPEN','not run in this analysis','0 unexplained','Altium','Altium was offline; this report uses the exported netlist only.');
+  add('V2','Verification status',2,'Prototype bring-up test plan','OPEN','not executed','programming, charging, battery life, compass with motor, BLE range with case closed','Test plan','From the design brief.');
+  return rows;
+}
+const rkSc=rs=>{let lost=0,mx=0;rs.forEach(c=>{mx+=3*c.sev;lost+=RK_PTS[c.st]*c.sev;});return mx?100*(1-lost/mx):100;};
+const rkGrade=s=>s>=90?'A':s>=80?'B':s>=70?'C':s>=60?'D':'F';
+const pill=(t,c)=>`<span class="pill" style="background:var(${c})">${t}</span>`;
+function rkRun(){
+  if(!antNear&&!rkRun.t){rkRun.t=setTimeout(()=>{rkRun.t=0;if(!$('pane5').hidden)rkRun();},800);}
+  const rows=rkChecks();rkRaw=rows;const score=rkSc(rows),cnt={PASS:0,WARN:0,FAIL:0,OPEN:0};rows.forEach(c=>cnt[c.st]++);
+  const crit=rows.filter(c=>c.sev===3&&c.st!=='PASS'),protoOk=cnt.FAIL===0&&score>=70,prodOk=cnt.FAIL===0&&score>=90&&!crit.length;
+  const gate=(t,ok,why)=>`<div style="flex:1;min-width:260px;border:2px solid var(${ok?'--ok':'--led'});border-radius:10px;padding:10px 14px"><div class="note">${t}</div><div style="font-size:30px;font-weight:700;color:var(${ok?'--ok':'--led'})">${ok?'PASS':'NO-PASS'}</div><div class="note">${why}</div></div>`;
+  $('rkGates').innerHTML=gate('Prototype build gate (5 units)',protoOk,protoOk?`No FAIL results; score ${score.toFixed(0)} % (grade ${rkGrade(score)}) &ge; 70 %. The ${cnt.OPEN} OPEN and ${cnt.WARN} WARN items are what the prototypes are for.`:`${cnt.FAIL} FAIL result(s) or score ${score.toFixed(0)} % below 70 %.`)+
+   gate('Volume release gate',prodOk,prodOk?'All criteria met.':`Blocked by ${crit.length} Critical item(s) not PASS: ${crit.map(c=>c.id).join(', ')}${cnt.FAIL?'; '+cnt.FAIL+' FAIL':''}${score<90?'; score '+score.toFixed(0)+' % &lt; 90 %':''}.`);
+  $('rkSum').innerHTML=`Overall score <b>${score.toFixed(0)} %</b> (grade <b>${rkGrade(score)}</b>) &mdash; ${pill(cnt.PASS+' PASS','--ok')} ${pill(cnt.WARN+' WARN','--warn')} ${pill(cnt.FAIL+' FAIL','--led')} ${pill(cnt.OPEN+' OPEN','--c-halt')} of ${rows.length} checks.`;
+  const cats=[...new Set(rows.map(c=>c.cat))];
+  $('rkTables').innerHTML=cats.map(cat=>{const rs=rows.filter(c=>c.cat===cat),sc=rkSc(rs);
+    return `<h2 style="margin-top:6px">${cat} <span class="note">&mdash; ${sc.toFixed(0)} % (${rkGrade(sc)})</span></h2><table style="margin-bottom:12px"><tr><th>ID</th><th>Check</th><th>Result</th><th>Measured / found</th><th>Rule</th><th>Severity</th><th>Basis</th><th>Notes</th></tr>`+
+     rs.map(c=>`<tr><td class="mono">${c.id}</td><td>${c.title}</td><td>${pill(c.st,RK_COL[c.st])}</td><td class="mono">${c.val}</td><td class="note">${c.lim}</td><td class="note">${RK_SEV[c.sev]}</td><td class="note">${c.basis}</td><td class="note">${c.note||''}</td></tr>`).join('')+'</table>';}).join('');
+  const reg=rows.filter(c=>c.st!=='PASS').map(c=>{const m=RKM[c.id]||[2,2,c.title,'-','-'];return{c,L:m[0],Im:m[1],s:m[0]*m[1],risk:m[2],fix:m[3],ver:m[4]};}).sort((a,b)=>b.s-a.s);
+  const rate=s=>s>=16?['Critical','--led']:s>=10?['High','--warn']:s>=5?['Medium','--acc']:['Low','--ok'];
+  $('rkReg').innerHTML='<tr><th>#</th><th>ID</th><th>Risk factor</th><th>L</th><th>I</th><th>Score</th><th>Rating</th><th>Mitigation</th><th>Verify by</th></tr>'+reg.map((r,i)=>{const [t,c]=rate(r.s);return `<tr><td>${i+1}</td><td class="mono">${r.c.id}</td><td>${r.risk}</td><td class="mono">${r.L}</td><td class="mono">${r.Im}</td><td class="mono">${r.s}</td><td>${pill(t,c)}</td><td class="note">${r.fix}</td><td class="note">${r.ver}</td></tr>`;}).join('');
+}
+['rkPl','rkDu','rkCi'].forEach(id=>$(id).addEventListener('input',()=>{if(!$('pane5').hidden)rkRun();}));
+$('rkCsv').onclick=()=>{if(!rkRaw)rkRun();const q=s=>'"'+String(s).replace(/"/g,'""')+'"';let t='id,category,severity,title,result,measured,rule,basis,notes\n';rkRaw.forEach(c=>{t+=[c.id,c.cat,RK_SEV[c.sev],c.title,c.st,c.val,c.lim,c.basis,c.note||''].map(q).join(',')+'\n';});
+  const u=URL.createObjectURL(new Blob([t],{type:'text/csv'})),a=document.createElement('a');a.href=u;a.download='cheapwatch_r2_risk_report.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);};
 let emReady=false;
-function tab(n){[1,2,3,4].forEach(k=>{$('pane'+k).hidden=n!==k;$('tab'+k).classList.toggle('on',n===k);});if(n===1)size();if(n===3)rfInit=false;if(n===4){if(!emReady){emReady=true;emInit();}emDraw();}}
-$('tab1').onclick=()=>tab(1);$('tab2').onclick=()=>tab(2);$('tab3').onclick=()=>tab(3);$('tab4').onclick=()=>tab(4);
+function tab(n){[1,2,3,4,5].forEach(k=>{$('pane'+k).hidden=n!==k;$('tab'+k).classList.toggle('on',n===k);});if(n===1)size();if(n===3)rfInit=false;if(n===4){if(!emReady){emReady=true;emInit();}emDraw();}if(n===5)rkRun();}
+$('tab1').onclick=()=>tab(1);$('tab2').onclick=()=>tab(2);$('tab3').onclick=()=>tab(3);$('tab4').onclick=()=>tab(4);$('tab5').onclick=()=>tab(5);
 
 let rtT=0;
 function frame(now){

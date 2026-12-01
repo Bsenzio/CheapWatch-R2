@@ -36,7 +36,7 @@ ZTOP = T["GTL"]
 LAYERS = [(0.0, T["G1"], 4.4), (T["G1"], T["G2"], 4.6), (T["G2"], ZTOP, 4.4)]   # (z0, z1, er)
 AIR = 18.0                                # mm of air padding (about lambda/7) + absorbing boundary
 
-fdtd = openEMS(NrTS=100000, EndCriteria=1e-3)     # stops early at -30 dB if it converges
+fdtd = openEMS(NrTS=int(os.environ.get("NTS", 100000)), EndCriteria=1e-3)    # stops early at -30 dB if it converges
 fdtd.SetGaussExcite(f0, fc)
 fdtd.SetBoundaryCond(["MUR"] * 6)         # use "PML_8" if you have the space; MUR is the simple choice
 csx = ContinuousStructure(); fdtd.SetCSX(csx)
@@ -52,6 +52,26 @@ for layer, rects in R.items():
     for x0, x1, y0, y1 in rects:
         cu.AddBox([x0, y0, z0], [x1, y1, z1], priority=10)
 
+# plated through-holes (stitching and signal vias) from the NC drill file: vertical PEC conductors tying all four layers together.
+# Without them the inner planes would be floating sheets. Cells are 0.1 mm in the antenna window, 0.25 mm in the board, 0.5 mm outside;
+# a conductor thinner than a cell is dropped, so outside the window each via is widened to about one cell.
+VIA = os.path.join(here, "vias.json")
+NVIA = 0
+if os.path.exists(VIA) and not os.environ.get("NOVIAS"):
+    VM = os.environ.get("VIAMODE", "all")      # all | fine (only vias inside the antenna window) | far (only the others)
+    for vx, vy, vd in json.load(open(VIA)):
+        infine = 12 <= vx <= 28 and 26 <= vy <= 34
+        if (VM == "fine" and not infine) or (VM == "far" and infine): continue
+        EX = float(os.environ.get("EXCL", 0))      # EXCL=r: debugging, skip vias closer than r mm to the feed strip (x 23.35, y 25.0-27.2)
+        if EX > 0 and np.hypot(vx - 23.35, vy - min(max(vy, 25.0), 27.2)) < EX: continue
+        if infine:
+            cu.AddCylinder([vx, vy, T["GBL"]], [vx, vy, T["GTL"]], max(vd / 2, 0.1), priority=10)
+        else:
+            hw = 0.125 if (8 <= vx <= 36 and 6 <= vy <= 38) else 0.25
+            cu.AddBox([vx - hw, vy - hw, T["GBL"]], [vx + hw, vy + hw, T["GTL"]], priority=10)
+        NVIA += 1
+print("vias added:", NVIA)
+
 # lumped port: between the RF feed trace (top copper) and the G2 plane directly beneath it
 fx, fy = FEED
 # port sits on the 0.3 mm feed strip (GTL x 23.2..23.5) where G2 ground exists beneath it (G2 ends at y=26.9)
@@ -59,10 +79,12 @@ port = fdtd.AddLumpedPort(1, 50, [fx - 0.10, fy - 0.70, T["G2"] + CU["G2"]], [fx
 
 # mesh: 0.25 mm over the board, 0.1 mm around the antenna window, graded air
 lam = C0 / (f0 + fc) * 1e3
-x = np.concatenate([np.arange(CEN[0] - RAD - AIR, CEN[0] + RAD + AIR, 0.5)])
-mesh.AddLine("x", np.unique(np.round(np.concatenate([x, np.arange(8, 36, 0.25), np.arange(12, 28, 0.1)]), 3)))
-y = np.arange(CEN[1] - RAD - AIR, CEN[1] + RAD + AIR, 0.5)
-mesh.AddLine("y", np.unique(np.round(np.concatenate([y, np.arange(6, 38, 0.25), np.arange(26, 34, 0.1)]), 3)))
+COARSE = bool(os.environ.get("COARSE"))     # COARSE=1: 0.25 mm cells everywhere near the board (minutes instead of an hour; for debugging only)
+FS, MS, OS = (0.25, 0.25, 1.0) if COARSE else (0.1, 0.25, 0.5)
+x = np.concatenate([np.arange(CEN[0] - RAD - AIR, CEN[0] + RAD + AIR, OS)])
+mesh.AddLine("x", np.unique(np.round(np.concatenate([x, np.arange(8, 36, MS), np.arange(12, 28, FS)]), 3)))
+y = np.arange(CEN[1] - RAD - AIR, CEN[1] + RAD + AIR, OS)
+mesh.AddLine("y", np.unique(np.round(np.concatenate([y, np.arange(6, 38, MS), np.arange(26, 34, FS)]), 3)))
 z = [-AIR, -6, -2, 0, T["G1"], 0.75, T["G2"], T["GTL"], ZTOP, 2, 6, AIR + ZTOP]
 mesh.AddLine("z", np.unique(np.round(z, 4)))
 mesh.SmoothMeshLines("all", lam / 20.0, 1.4)
@@ -71,13 +93,18 @@ nf2ff = fdtd.CreateNF2FFBox()
 sim = os.path.join(here, "sim_out" + SUF)
 if "--view" in sys.argv:
     csx.Write2XML(os.path.join(here, "model.xml")); os.system("AppCSXCAD " + os.path.join(here, "model.xml")); sys.exit()
-fdtd.Run(sim, cleanup=True)
+POST = bool(os.environ.get("POST"))        # POST=1: do not simulate, only re-process the port data of an existing run (wide band S11)
+if not POST:
+    fdtd.Run(sim, cleanup=True)
 
 import matplotlib.pyplot as plt
-f = np.linspace(2.2e9, 2.7e9, 201)
+f = np.linspace(float(os.environ.get("FMIN", 2.2e9)), float(os.environ.get("FMAX", 2.7e9)), 401 if POST else 201)
 port.CalcPort(sim, f)
 s11 = port.uf_ref / port.uf_inc
 print("S11 min %.1f dB at %.3f GHz" % (20 * np.log10(abs(s11)).min(), f[np.argmin(abs(s11))] / 1e9))
+if POST or os.environ.get("NOFF"):
+    np.savetxt(os.path.join(here, "s11_wide%s.csv" % SUF), np.c_[f / 1e9, 20 * np.log10(abs(s11)), np.angle(s11, deg=True)], delimiter=",", header="GHz,S11_dB,S11_deg")
+    sys.exit()
 plt.figure(); plt.plot(f / 1e9, 20 * np.log10(abs(s11))); plt.axvspan(2.402, 2.480, alpha=.2)
 plt.axhline(-10, ls="--"); plt.xlabel("GHz"); plt.ylabel("S11 (dB)"); plt.grid(); plt.title("CheapWatch R2 antenna S11")
 theta = np.arange(-180, 180, 2.0)

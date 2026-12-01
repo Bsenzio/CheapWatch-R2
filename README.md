@@ -13,7 +13,7 @@ This repository consolidates the **mechanical**, **electronics** and **simulatio
 | `mechanical/` | `viewer/` 3D enclosure viewer, `step/` STEP parts, `renders/`, `source/` FreeCAD file and build scripts |
 | `electronics/` | `viewer/` PCB viewer, `schematics/` PDFs, `fabrication/` Gerbers, reports, 3D, `bom/` JLCPCB BOM/CPL per variant, `altium/` project sources |
 | `downloads/` | Ready-made zips: entire project, electronics, mechanical, JLCPCB and JLC3DP files |
-| `simulator/` | LED and daylight simulator (`source/`) and CH592F chip-firmware simulator with RF & Antenna tab (`firmware_source/`, incl. antenna analysis and openEMS model; build script expects the full Altium project folder) |
+| `simulator/` | LED and daylight simulator (`source/`) and CH592F chip-firmware simulator (RF, EM results tabs; see docs/CheapWatchR2_Simulation_Report.html) (`firmware_source/`, incl. antenna analysis and openEMS model; build script expects the full Altium project folder) |
 | `docs/` | Product requirements, presentation |
 
 ## Version

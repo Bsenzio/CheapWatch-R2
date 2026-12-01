@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CheapWatch R2 Simulation Report</title>
+<!-- To use as a tab elsewhere: copy the <style> block and the <section id="simreport"> block below. Nothing else is needed (no scripts, no external files). -->
+<style>
+:root{--bg:#0f1318;--panel:#171d25;--line:#283240;--tx:#e6ebf2;--mut:#8b97a8;--acc:#4cc2ff;--ok:#3ddc97;--warn:#ffb020;--bad:#ff5a4d;--open:#c792ea}
+@media (prefers-color-scheme:light){:root{--bg:#f3f5f8;--panel:#fff;--line:#d5dbe4;--tx:#18202b;--mut:#5d6a7c;--acc:#0a7bc4}}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 system-ui,Segoe UI,Roboto,sans-serif}
+#simreport{max-width:1000px;margin:0 auto;padding:16px}
+#simreport h1{font-size:22px;margin:0 0 4px}
+#simreport h2{font-size:16px;margin:0 0 8px}
+#simreport .sub{color:var(--mut);margin:0 0 14px}
+#simreport .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin:0 0 14px}
+#simreport .row{display:flex;gap:12px;flex-wrap:wrap}
+#simreport .gate{flex:1;min-width:240px;border:2px solid var(--line);border-radius:10px;padding:10px 14px}
+#simreport .gate b.big{display:block;font-size:26px;margin:2px 0}
+#simreport .ok{color:var(--ok);border-color:var(--ok)}#simreport .bad{color:var(--bad);border-color:var(--bad)}#simreport .warn{color:var(--warn);border-color:var(--warn)}
+#simreport .gate .t{color:var(--tx);font-size:13px}
+#simreport table{width:100%;border-collapse:collapse;font-size:13px}
+#simreport th,#simreport td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+#simreport th{color:var(--mut);font-weight:600}
+#simreport .mono{font-family:ui-monospace,Consolas,monospace}
+#simreport .pill{display:inline-block;padding:0 8px;border-radius:99px;font-size:12px;font-weight:600;color:#04121c}
+#simreport .p-ok{background:var(--ok)}#simreport .p-warn{background:var(--warn)}#simreport .p-bad{background:var(--bad)}#simreport .p-open{background:var(--open)}#simreport .p-acc{background:var(--acc)}
+#simreport ul,#simreport ol{margin:6px 0 0;padding-left:20px}#simreport li{margin:3px 0}
+#simreport .note{color:var(--mut);font-size:12.5px}
+#simreport .box{border:1px solid var(--warn);background:rgba(255,176,32,.08);border-radius:8px;padding:8px 12px;margin:8px 0}
+@media(max-width:600px){#simreport{padding:10px}}
+</style>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg"></head>
+<body>
+<section id="simreport">
+<h1>CheapWatch R2 &mdash; Simulation Report and Feasibility Assessment</h1>
+<p class="sub">BLE compass watch (CH592F, 91-LED display, ERM haptics, LiPo 110 mAh) &middot; PCB Iteration 4 &middot; report date 2026-12-01 &middot; no hardware has been built or measured</p>
+
+<div class="card">
+  <h2>1. Bottom line</h2>
+  <div class="row">
+    <div class="gate ok"><span class="note">Build the prototypes (5 units)</span><b class="big">PASS</b><span class="t">0 failed checks, score 77 % (grade C). The open items are exactly what a prototype is for.</span></div>
+    <div class="gate bad"><span class="note">Release for volume production</span><b class="big">NO-PASS</b><span class="t">7 critical items are still open: crystal load capacitance, antenna resonance and match, antenna measurement, central interoperability, magnetometer interference, Altium ERC/DRC.</span></div>
+    <div class="gate warn"><span class="note">RF / antenna by simulation</span><b class="big">NOT VERIFIABLE</b><span class="t">No valid electromagnetic result exists. The simulations that were run cannot support a pass or a fail (section 5).</span></div>
+  </div>
+  <ul>
+    <li><b>Circuit and power:</b> no blocking defect was found in the netlist review against the datasheets (35 checks: 16 PASS, 9 WARN, 0 FAIL, 10 OPEN).</li>
+    <li><b>Link to a headset at 1&ndash;2 m:</b> about 27 dB of margin with pessimistic assumptions, so a small antenna detuning would not break it. This conclusion does not depend on the electromagnetic simulation.</li>
+    <li><b>Antenna:</b> the layout is the manufacturer's reference footprint on a 1.6 mm board with a copper-free window, and no via touches the radiator or the feed line. Whether it is tuned to 2.4 GHz in the real watch is <b>unknown</b>.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>2. What was analysed</h2>
+  <table>
+    <tr><th>Area</th><th>Method</th><th>Result</th></tr>
+    <tr><td>Wiring and nets</td><td>Netlist exported from the PCB checked against datasheets (35 rules, DRC-style)</td><td>No FAIL. Floating pads explained; USB-C, ESD, shift-register chain, haptic driver, reset/boot verified.</td></tr>
+    <tr><td>Firmware behaviour</td><td>JavaScript model of the CH592F firmware with a virtual BLE phone, IMU, magnetometer, LEDs, motor</td><td>Compass, display, haptics, sleep and wake run as designed. It is a model, not the compiled firmware.</td></tr>
+    <tr><td>Power and battery</td><td>Per-component current model from the netlist and datasheet values</td><td>See section 3.</td></tr>
+    <tr><td>Link budget</td><td>Log-distance path loss, shadowing, packet-error model, 4 s supervision timeout</td><td>See section 3.</td></tr>
+    <tr><td>Antenna geometry</td><td>Measured from the Gerber files</td><td>See section 4.</td></tr>
+    <tr><td>Antenna electromagnetics</td><td>openEMS v0.37.0 run locally (9 runs)</td><td>No valid result (section 5).</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h2>3. Power and link results</h2>
+  <table>
+    <tr><th>Item</th><th>Value</th><th>Rule</th><th>Result</th></tr>
+    <tr><td>Standby current (deep sleep)</td><td class="mono">178 uA &rarr; 26 days</td><td>&ge; 60 days</td><td><span class="pill p-warn">WARN</span></td></tr>
+    <tr><td>Runtime, typical use (display on 20 %)</td><td class="mono">56 h (1.98 mA avg)</td><td>&ge; 24 h</td><td><span class="pill p-ok">PASS</span></td></tr>
+    <tr><td>Runtime, display on continuously</td><td class="mono">12.4 h</td><td>information</td><td><span class="pill p-acc">INFO</span></td></tr>
+    <tr><td>Peak battery current (all LEDs + motor + radio)</td><td class="mono">101 mA = 0.91 C</td><td>&le; 1 C</td><td><span class="pill p-ok">PASS</span></td></tr>
+    <tr><td>3V3 rail at battery cut-off under peak load</td><td class="mono">2.90 V</td><td>&ge; 3.135 V</td><td><span class="pill p-warn">WARN</span></td></tr>
+    <tr><td>Charge current</td><td class="mono">50 mA = 0.45 C</td><td>&le; 0.5 C</td><td><span class="pill p-ok">PASS</span></td></tr>
+    <tr><td>Link margin to the headset at 2 m (worst-case losses)</td><td class="mono">27 dB</td><td>&ge; 20 dB</td><td><span class="pill p-ok">PASS</span></td></tr>
+    <tr><td>Range to a phone, 90 % reliable, indoor</td><td class="mono">about 20 m</td><td>&ge; 10 m</td><td><span class="pill p-ok">PASS</span></td></tr>
+  </table>
+  <p class="note">Link assumptions (not measured): antenna efficiency &minus;4 dB, antenna S11 &minus;3 dB (pessimistic), body loss 6 dB, plastic case 3 dB, central/phone receiver sensitivity &minus;92 dBm, indoor path-loss exponent 2.2. The 3V3 sag happens only when the battery is nearly empty and the motor and the full display run together: LEDs dim, logic stays valid. The standby figure is dominated by the always-on NTC divider (165 uA of the 178 uA).</p>
+</div>
+
+<div class="card">
+  <h2>4. Antenna geometry (measured from the Gerbers)</h2>
+  <table>
+    <tr><th>Parameter</th><th>Value</th><th>Comment</th></tr>
+    <tr><td>Electrical path, feed to open end</td><td class="mono">29.25 mm</td><td>Meander with shorting stub</td></tr>
+    <tr><td>Line width / copper area</td><td class="mono">0.56 mm / 22.3 mm&sup2;</td><td></td></tr>
+    <tr><td>Feed line impedance</td><td class="mono">54.5 ohm</td><td>Within 50 ohm &plusmn;10 %; describes the trace, not the antenna</td></tr>
+    <tr><td>Copper under the radiator (inner and bottom layers)</td><td class="mono">15 % worst case</td><td>Copper-free window as in the reference</td></tr>
+    <tr><td>Distance to the nearest LED</td><td class="mono">1.6 mm</td><td>The LED ring loads the antenna</td></tr>
+    <tr><td>Clearance to other copper</td><td class="mono">0.21 mm</td><td>Net not identified in the exported data</td></tr>
+    <tr><td>Board size</td><td class="mono">0.31 wavelength</td><td>Small ground plane: broad pattern, body-sensitive</td></tr>
+    <tr><td>RF net contents</td><td class="mono">antenna + MCU pin only</td><td>No matching network, no test point</td></tr>
+    <tr><td>Stackup</td><td class="mono">35 um Cu / 0.2104 mm / 15 um / 1.0585 mm / 15 um / 0.2104 mm / 35 um</td><td>er 4.4 / 4.6 / 4.4 (from the PcbDoc)</td></tr>
+    <tr><td>Vias</td><td class="mono">443 plated holes</td><td>None on the antenna or feed line</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h2>5. Electromagnetic simulation: what was run and why it is not usable</h2>
+  <table>
+    <tr><th>Run</th><th>Setup</th><th>S11 result</th><th>Status</th></tr>
+    <tr><td>A</td><td>As designed, no vias, 0.1 mm mesh</td><td class="mono">min &minus;15.4 dB at 2.285 GHz; in band worst &minus;2.9 dB</td><td><span class="pill p-bad">Not valid</span> floating ground planes, not converged</td></tr>
+    <tr><td>B</td><td>Tip trimmed 1.9 mm, no vias</td><td class="mono">min &minus;9.4 dB at 2.350 GHz; in band worst &minus;6.4 dB</td><td><span class="pill p-bad">Not valid</span> same reasons</td></tr>
+    <tr><td>C</td><td>As designed, 443 vias</td><td class="mono">about 0 dB at every frequency</td><td><span class="pill p-bad">Not valid</span> not physical</td></tr>
+    <tr><td>D</td><td>Tip trimmed, 443 vias</td><td class="mono">about 0 dB at every frequency</td><td><span class="pill p-bad">Not valid</span> not physical</td></tr>
+    <tr><td>Debug</td><td>0.25 mm mesh, no vias</td><td class="mono">min &minus;13.4 dB at 2.88 GHz</td><td><span class="pill p-bad">Not valid</span> resonance moved with the mesh</td></tr>
+    <tr><td>Debug</td><td>0.25 mm mesh: all vias / only the 55 in the antenna window / only the 388 far ones / all but the 6 nearest the feed</td><td class="mono">about 0 dB in all four</td><td><span class="pill p-bad">Not valid</span> not a single wrong via</td></tr>
+  </table>
+  <div class="box"><b>Conclusion:</b> the simulation setup could not be made to produce a trustworthy S11, so <b>no resonance frequency, bandwidth or efficiency can be quoted for this antenna</b>. The 1.9 mm tip-trim proposal that came from run B is withdrawn.</div>
+  <h2 style="margin-top:12px">Why a simulation verdict is not viable with what is available</h2>
+  <ol>
+    <li><b>The result depends on the mesh.</b> The same geometry gives a resonance at 2.285 GHz with a 0.1 mm mesh and at 2.88 GHz with a 0.25 mm mesh. The BLE band is only 3.3 % wide, so a method that moves by 25 % cannot decide pass or fail.</li>
+    <li><b>The runs never converged.</b> All long runs stopped at the 100 000-step limit with the field energy at &minus;6 to &minus;15 dB, against the &minus;30 dB needed. A narrow resonance keeps ringing.</li>
+    <li><b>With the vias the solver reports total reflection at every frequency</b>, for any subset of vias, including ones far from the antenna. A real antenna cannot do that, and a check on the Gerbers shows no via touches the radiator or the feed line, so the fault is in the model. The cause was not found.</li>
+    <li><b>Key parts are not modelled:</b> plastic case and lens, battery, motor, LED parts, wrist, solder mask; copper is a zero-thickness sheet; the loss tangent (0.02) is assumed. These shift a 2.4 GHz antenna by several percent.</li>
+    <li><b>There is no ground truth.</b> With no prototype and no VNA data, there is nothing to tell whether the solver setup is right. Validating it needs a reference structure with a known answer, and each run costs 20&ndash;80 minutes.</li>
+    <li><b>Browser tooling:</b> openEMS has no WebAssembly build (C++ with VTK/HDF5/Boost), so it cannot run inside the simulator page; the results are static data from local runs.</li>
+  </ol>
+  <p class="note">This does not say the antenna is bad. It says this simulation cannot tell. The honest status of the RF items is OPEN.</p>
+</div>
+
+<div class="card">
+  <h2>6. Main risk factors (ranked)</h2>
+  <table>
+    <tr><th>#</th><th>Risk factor</th><th>Score</th><th>Mitigation</th></tr>
+    <tr><td>1</td><td>Heading error from the motor magnet, battery and any ferrite near the magnetometer (F1)</td><td><span class="pill p-bad">16 Critical</span></td><td>Calibrate in the assembled case; sample with the motor off; keep the sensor away from magnets.</td></tr>
+    <tr><td>2</td><td>32 MHz crystal has no external load capacitors; mismatch with the MCU internal load puts the radio off frequency (C8)</td><td><span class="pill p-warn">15 High</span></td><td>Read the crystal CL, set the MCU load-capacitor field, add DNP 0402 footprints for external caps.</td></tr>
+    <tr><td>3</td><td>CH592F may not interoperate with the CYW55513-based central (pairing, connection parameters, OTA) (B2)</td><td><span class="pill p-warn">15 High</span></td><td>Test on a CH592 eval board against the real central before committing to the board.</td></tr>
+    <tr><td>4</td><td>RF net has no matching network or probe point: a detuned antenna cannot be tuned or measured (R3)</td><td><span class="pill p-warn">12 High</span></td><td>Add a pi-network footprint (0 ohm series, two shunt pads DNP) and a probe pad or U.FL at the feed.</td></tr>
+    <tr><td>5</td><td>LED ring passes 1.6 mm from the radiator and loads it (R5)</td><td><span class="pill p-warn">12 High</span></td><td>Increase the gap if possible; verify on hardware.</td></tr>
+    <tr><td>6</td><td>Antenna resonance and match unknown (R7, R8, R11)</td><td><span class="pill p-warn">12 High</span></td><td>S11 sweep with a VNA on a built board, case closed, worn.</td></tr>
+    <tr><td>7</td><td>100 ms connection interval gives about 100 ms orientation latency, too slow for AR (B1)</td><td><span class="pill p-warn">12 High</span></td><td>15&ndash;30 ms interval while streaming; runtime still about 47 h at 15 ms in the model.</td></tr>
+    <tr><td>8</td><td>Assumed values in the models are wrong; bring-up plan not executed (V2)</td><td><span class="pill p-warn">12 High</span></td><td>Programming, charging, battery life, compass with motor, BLE range with case closed.</td></tr>
+    <tr><td>9</td><td>Standby drained by the always-on NTC divider (P1)</td><td><span class="pill p-warn">10 High</span></td><td>Power the divider from a GPIO or use higher-value parts.</td></tr>
+    <tr><td>10</td><td>Unnoticed schematic/PCB violation; Altium ERC/DRC not run in this analysis (V1)</td><td><span class="pill p-warn">10 High</span></td><td>Run ERC, DRC and compare PCB to schematic with the project open.</td></tr>
+  </table>
+  <p class="note">Score = likelihood (1&ndash;5) &times; impact (1&ndash;5), assessed by the author of this report; Critical &ge; 16, High &ge; 10, Medium &ge; 5.</p>
+</div>
+
+<div class="card">
+  <h2>7. Decision guidance</h2>
+  <ul>
+    <li><b>Should the prototype be built?</b> Nothing found blocks it. The circuit, power and short-range link checks pass, and the unresolved items can only be closed on real hardware.</li>
+    <li><b>Before ordering, three low-cost changes reduce the largest unknowns:</b> (1) a pi-network footprint and a probe point on the RF net; (2) DNP footprints for the crystal load capacitors and a check of the crystal CL; (3) a GPIO-switched NTC divider to remove the standby drain.</li>
+    <li><b>The decisive uncertainty is the antenna.</b> Without a way to measure it after fabrication (a NanoVNA costs about 50 USD) the risk cannot be retired. If measuring is not an option, a pre-certified BLE module or a chip antenna with a vendor-validated layout is the lower-risk alternative.</li>
+    <li><b>Use case:</b> for a headset 1&ndash;2 m away the antenna can be several dB worse than assumed and still work; for range to a phone it matters more.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>8. Limits of this report</h2>
+  <ul>
+    <li>Models use datasheet values and stated assumptions; nothing was measured. Likelihood and impact scores are judgements, not statistics.</li>
+    <li>It does not replace the Altium ERC/DRC or tests on hardware. Altium was not available during this analysis; the netlist came from the exported PCB data.</li>
+    <li>The firmware under test is a JavaScript model, not the compiled CH592F image.</li>
+    <li>Tools: openEMS v0.37.0 (Python bindings), a custom Gerber rasteriser and a browser-based simulator with tabs for firmware, circuit and power, RF and antenna, electromagnetic results and risk diagnostics.</li>
+  </ul>
+</div>
+</section>
+</body>
+</html>
