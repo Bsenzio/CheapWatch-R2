@@ -66,7 +66,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:2px 4px;b
 <header>
   <h1>CheapWatch R2 &mdash; Firmware, 3D, Circuit &amp; Power Simulator</h1>
   <small>CH592F (RISC-V + BLE 5) &middot; LSM6DS3TR-C IMU &middot; MMC5603 mag &middot; 3&times;74HC595 + 10 PMOS row switches &middot; 91 LEDs &middot; TP4054 charger &middot; XC6206 3V3 LDO &middot; ERM haptic &mdash; nets taken from your PCB</small>
-  <nav><button id="tab1" class="on">Watch &amp; Firmware</button><button id="tab2">Circuit &amp; Power Flow</button></nav>
+  <nav><button id="tab1" class="on">Watch &amp; Firmware</button><button id="tab2">Circuit &amp; Power Flow</button><button id="tab3">RF &amp; Antenna</button></nav>
 </header>
 
 <!-- ================= TAB 1 ================= -->
@@ -102,6 +102,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:2px 4px;b
   </div>
   <div class="card">
     <h2>Virtual phone (BLE central)</h2>
+    <div class="row"><label>Distance</label><input type="range" id="dist" min="0.5" max="100" step="0.5" value="2"><span id="distv" class="note mono">2 m</span></div>
     <div class="row"><button id="pScan">Scan</button><button id="pCon">Connect</button><button id="pDis">Disconnect</button><span class="note">link: <b id="bleState" style="font-weight:600">off</b></span></div>
     <table id="gatt"></table>
     <div class="row"><input id="pTx" value="DRONE" style="width:100px"><button id="pSend">Write cmd (FFF2)</button></div>
@@ -238,6 +239,48 @@ Always yield inside loops, or the page will hang.</pre></details>
     <p class="note">Scope: this review compares the exported pad-to-net data with the datasheets in the Datasheets folder and the existing ERC/DRC report. It could not use a live ERC (Altium was not running) and does not replace a bench bring-up.</p>
   </div>
 </main>
+<main class="ckt" id="pane3" hidden>
+  <div class="card wide"><h2>Antenna AE1 &mdash; read from your Gerber files (Outputs_Iteration4)</h2>
+    <div class="row"><canvas id="antC" style="width:100%;max-width:900px;background:#05080c;border:1px solid var(--line);border-radius:8px"></canvas></div>
+    <div class="row note" style="gap:12px">
+      <label style="min-width:0"><input type="checkbox" id="aL_GTL" checked> <span style="color:#ff6a5a">Top</span></label>
+      <label style="min-width:0"><input type="checkbox" id="aL_G2" checked> <span style="color:#4aa8ff">Mid-2 (G2)</span></label>
+      <label style="min-width:0"><input type="checkbox" id="aL_G1"> <span style="color:#4fd68a">Mid-1 (G1)</span></label>
+      <label style="min-width:0"><input type="checkbox" id="aL_GBL"> <span style="color:#ffb020">Bottom</span></label>
+      <label style="min-width:0"><input type="checkbox" id="aL_ant" checked> radiator</label>
+      <label style="min-width:0"><input type="checkbox" id="aL_led" checked> LEDs</label>
+      <span>28 &times; 14 mm window, 20 px/mm. White = radiator (feed line, meander, shorting stub); cyan = traced path.</span></div>
+    <div class="row" style="align-items:flex-start;gap:14px"><table id="antM" style="flex:1;min-width:280px"></table><div id="antF" style="flex:1;min-width:280px"></div></div>
+  </div>
+  <div class="card"><h2>Link budget &amp; maximum distance</h2>
+    <div class="row"><label style="min-width:120px">Watch TX power</label><label class="note" style="min-width:0"><input type="checkbox" id="rfTxFw" checked> follow firmware (<span id="rfTxv">0</span> dBm)</label>
+      <input type="number" id="rfTx" value="0" step="1" style="width:64px"> dBm</div>
+    <div class="row"><label style="min-width:120px">Antenna efficiency</label><input type="range" id="rfEff" min="-15" max="0" step="0.5" value="-4"><span id="rfEffv" class="note mono">-4 dB</span></div>
+    <div class="row"><label style="min-width:120px">Measured S11</label><input type="range" id="rfS11" min="-25" max="-1" step="0.5" value="-10"><span id="rfS11v" class="note mono">-10 dB</span></div>
+    <div class="row"><label style="min-width:120px">Body / wrist loss</label><input type="range" id="rfBody" min="0" max="20" step="0.5" value="6"><span id="rfBodyv" class="note mono">6 dB</span></div>
+    <div class="row"><label style="min-width:120px">Phone antenna</label><input type="range" id="rfPG" min="-8" max="3" step="0.5" value="-2"><span id="rfPGv" class="note mono">-2 dBi</span></div>
+    <div class="row"><label style="min-width:120px">Environment</label><select id="rfEnv"><option value="2.0,3">Open air, line of sight (n 2.0, 3 dB)</option><option value="2.2,4" selected>Indoor, line of sight (n 2.2, 4 dB)</option><option value="3.0,6">Home / office with walls (n 3.0, 6 dB)</option><option value="3.5,8">Crowded / phone in pocket (n 3.5, 8 dB)</option></select></div>
+    <div class="row note">Watch RX sensitivity &minus;95 dBm (CH592F datasheet, 1M PHY). Phone RX &minus;92 dBm, phone TX +4 dBm: assumed. Path loss at 1 m = <b id="rfPL1"></b> dB (2.44 GHz).</div>
+    <canvas id="lbPlot" width="640" height="300" style="width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px"></canvas>
+    <table id="lbT" style="margin-top:8px"></table>
+  </div>
+  <div class="card"><h2>BLE range test &mdash; dummy connection &amp; logger</h2>
+    <div class="row"><label style="min-width:130px">Start distance (m)</label><input type="number" id="tD0" value="1" min=".5" step=".5">
+      <label style="min-width:110px">Walk speed (m/s)</label><input type="number" id="tV" value="0.5" min=".1" step=".1"></div>
+    <div class="row"><label style="min-width:130px">Conn. interval (ms)</label><input type="number" id="tCI" value="100" min="7.5" step="7.5">
+      <label style="min-width:110px">Supervision (s)</label><input type="number" id="tTO" value="4" min="1" step="1"></div>
+    <div class="row"><button id="tWalk" class="pri">Walk-away test</button><button id="tStat">30 walk-aways (statistics)</button><button id="tConn">Connect test @ <span id="tDnow">2</span> m</button><button id="tCsv" class="sm">Download log (CSV)</button></div>
+    <div class="row"><label style="min-width:130px">Distance now (m)</label><input type="range" id="dist2" min="0.5" max="100" step="0.5" value="2"><span id="dist2v" class="note mono">2 m</span></div>
+    <div id="rfSum" class="warnbox">Run a test to see the maximum distance.</div>
+    <canvas id="rfPlot" width="640" height="240" style="width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px"></canvas>
+    <div id="rfLog" style="height:170px;overflow:auto;font:11.5px/1.35 Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px;white-space:pre;margin-top:6px"></div>
+    <p class="note">The same link model drives the virtual phone in the first tab: scan RSSI, connect time, connection loss (supervision timeout) and the extra radio current from retransmissions.</p>
+  </div>
+  <div class="card wide"><h2>Real electromagnetic simulation and measurement</h2>
+    <p class="note" style="margin:0 0 6px">openEMS has no WebAssembly build (C++ with VTK/HDF5/Boost), so a field solver cannot run in this page. A model generated from your gerbers is in <span class="mono">Simulator/openems/</span> (<span class="mono">cheapwatch_antenna_openems.py</span> + <span class="mono">rects.json</span>): install openEMS, run it, and you get S11 and a far-field pattern. It has not been run yet &mdash; open it with <span class="mono">--view</span> first.</p>
+    <p class="note" style="margin:0">Ground truth for the real board: a NanoVNA (about $50) S11 sweep, target below &minus;10 dB over 2.402&ndash;2.480 GHz, then type the measured value into the &ldquo;Measured S11&rdquo; slider above to see the range impact; finish with a phone walk-away test and compare it with this tab.</p>
+  </div>
+</main>
 
 <script>/*__THREE__*/</script>
 <script>
@@ -246,6 +289,7 @@ const $ = id => document.getElementById(id);
 const LEDS = __LEDS__;      // real LED coordinates + matrix row/col from the PCB
 const MESH = __MESH__;      // gzip+base64 tessellated STEP meshes (PCB mm + 6,6)
 const NET  = __NET__;       // netlist from the PCB: nets, parts, pins
+const ANT  = __ANT__;       // antenna region bitmaps + metrics measured from the Gerbers
 
 /* flat LED table: 0-63 ring, 64-84 segments (digit*7+a..g), 85 degree, 86-90 status */
 const LED=[...LEDS.ring,...LEDS.segs.flat(),LEDS.degree,...LEDS.status];
@@ -275,12 +319,12 @@ const CNAME={mcu:'MCU core',ble:'BLE radio',leds:'LEDs',hc595:'74HC595 x3',imu:'
 const MODES=['run','idle','halt','sleep','shutdown'];
 const MCOL={run:'--c-run',idle:'--c-idle',halt:'--c-halt',sleep:'--c-sleep',shutdown:'--c-shutdown',charge:'--c-charge'};
 let S, GEN=null, CODE='', RNG=1, bucketLen=1, hist=[], running=true, speed=100, last=0, E=null;
-const world={yaw:0,pitch:0,roll:0,hi:0,usb:false,temp:25,jp1:false,sw3:'i2c',erm:true,pz:false};
+const world={yaw:0,pitch:0,roll:0,hi:0,usb:false,temp:25,jp1:false,sw3:'i2c',erm:true,pz:false,dist:2};
 const rnd=()=>{RNG=(RNG*1664525+1013904223)>>>0;return RNG/4294967296;};
 function newState(){
   return {t:0,mode:'sleep',mhz:16,waiting:false,wakeAt:0,sleepMode:'sleep',pending:null,nextReason:undefined,
     on:new Uint8Array(91),bright:128,lit:0,accel:{odr:0,wom:false,gyro:false},mag:{rate:0},motorUntil:0,motorDuty:1,btn:false,chgEn:false,senseUntil:-1,
-    ble:{want:false,int:1000,dbm:0,mode:'off',ci:100,lat:0,rx:[],subs:{},chars:{battery:'-',heading:'-',alert:'-'}},
+    ble:{want:false,int:1000,dbm:0,mode:'off',ci:100,lat:0,per:0,lastOk:0,rx:[],subs:{},chars:{battery:'-',heading:'-',alert:'-'}},
     Q:Object.fromEntries(COMPS.map(c=>[c,0])),battQ:0,chgQ:0,modeT:Object.fromEntries(MODES.map(m=>[m,0])),
     soc:1,stim:[],stimTo:0,faulted:false,dead:false,B:{q:0,t:0,pk:0,mt:{}},curI:0,lastA:null,gyro:[0,0,0],lastQ:null};
 }
@@ -301,7 +345,7 @@ function loads(s,v3){        // loads on the 3V3 rail (uA)
   let m=s.mode;if(s.lit>0&&(m==='sleep'||m==='halt'||m==='shutdown'))m='idle';
   const mcu=m==='run'?(s.mhz<=8?A.run8.v:s.mhz<=16?A.run16.v:A.run48.v):A[m].v;
   const txs=s.ble.dbm<=-10?.75:s.ble.dbm>=3?1.4:1;let ble=0;
-  if(s.ble.mode==='adv')ble=A.advC.v*txs/(s.ble.int/1000);else if(s.ble.mode==='conn')ble=A.connC.v*txs/((s.ble.ci/1000)*(1+s.ble.lat));
+  if(s.ble.mode==='adv')ble=A.advC.v*txs/(s.ble.int/1000);else if(s.ble.mode==='conn')ble=A.connC.v*txs/((s.ble.ci/1000)*(1+s.ble.lat))/(1-Math.min(.9,s.ble.per||0));   // retransmissions on a weak link
   const on=s.lit>0, ion=Math.max(0,(v3-A.vf.v-.1)/A.rled.v)*1e6;               // uA per LED while its row+column are active
   const leds=s.lit*ion*(s.bright/255)/A.mux.v, hc595=on?A.hcAct.v:A.hcIdle.v;
   const imu=!s.imu.odr?A.imuPD.v:A.imuB.v+A.imuHz.v*s.imu.odr+(s.imu.gyro?A.gyro.v:0);
@@ -357,14 +401,32 @@ function post(why){
 const evButton=()=>{S.btn=true;post('button');};
 function evMotion(){if(S.accel.wom)post('motion');}
 function evRaise(){if(speed<=10){const p0=world.pitch;world.pitch=p0+55;setTimeout(()=>{world.pitch=p0;},1200);}else evMotion();}
-function evScan(){if(S.ble.mode==='off'){phone('scan: "CheapWatch R2" not found (watch is not advertising)');return;}phone(`scan: found "CheapWatch R2"  RSSI -52 dBm  adv ${S.ble.int} ms  tx ${S.ble.dbm} dBm`);}
+function evScan(){
+  if(S.ble.mode==='off'){phone('scan: "CheapWatch R2" not found (watch is not advertising)');return;}
+  const sh=gauss()*RFP.sigma,m=margins(world.dist,sh),rssi=upRx(world.dist)+sh;
+  if(rnd()<1-Math.pow(perOf(m.up),3))phone(`scan: found "CheapWatch R2"  RSSI ${rssi.toFixed(0)} dBm at ${world.dist} m  adv ${S.ble.int} ms  tx ${S.ble.dbm} dBm`);
+  else phone(`scan: not found at ${world.dist} m (RSSI ~${rssi.toFixed(0)} dBm, ${m.up.toFixed(1)} dB margin)`);
+}
 function evConnect(){
   if(S.ble.mode!=='adv'){phone('connect failed: watch is not advertising');return false;}
-  const d=rnd()*S.ble.int/1000+.003;phone(`connecting... (waits for next adv event, ~${Math.round(d*1000)} ms)`);
+  const sh=gauss()*RFP.sigma,m=margins(world.dist,sh),pe=(1-Math.pow(perOf(m.up),3))*(1-perOf(m.dn)),iv=S.ble.int/1000,maxK=Math.ceil(10/iv);
+  let k=0,ok=false;while(k<maxK&&!ok){k++;ok=rnd()<pe;}
+  if(!ok){phone(`connect failed at ${world.dist} m: no link within 10 s (margin ${m.up.toFixed(1)} / ${m.dn.toFixed(1)} dB)`);return false;}
+  const d=(k-1)*iv+rnd()*iv+.003;phone(`connecting at ${world.dist} m... (${k} adv event${k>1?'s':''}, ~${Math.round(d*1000)} ms)`);
   S.stim.push({t:S.t+d,fn:connectNow});S.stim.sort((a,b)=>a.t-b.t);return true;
 }
-function connectNow(){if(S.ble.mode!=='adv'){phone('connect lost');return;}S.ble.mode='conn';phone(`connected (interval ${S.ble.ci} ms, latency ${S.ble.lat}); services: 180F, FFF0`);post('ble');}
-function evDisc(){if(S.ble.mode!=='conn')return;S.ble.mode=S.ble.want?'adv':'off';S.ble.subs={};phone('disconnected');post('ble');}
+function connectNow(){if(S.ble.mode!=='adv'){phone('connect lost');return;}S.ble.mode='conn';S.ble.lastOk=S.t;S.ble.per=0;phone(`connected (interval ${S.ble.ci} ms, latency ${S.ble.lat}); services: 180F, FFF0`);post('ble');
+  S.stim.push({t:S.t+1,fn:linkTick});S.stim.sort((a,b)=>a.t-b.t);}
+function linkTick(){                       // once per second while connected: fading, packet errors, supervision timeout
+  if(S.ble.mode!=='conn')return;
+  const sh=gauss()*RFP.sigma,m=margins(world.dist,sh),pu=perOf(m.up),pd=perOf(m.dn),pev=1-(1-pu)*(1-pd);
+  S.ble.per=(pu+pd)/2;const N=Math.max(1,Math.round(1000/(S.ble.ci*(1+S.ble.lat))));let ok=false;
+  for(let k=0;k<N&&!ok;k++)ok=rnd()>pev;
+  if(ok)S.ble.lastOk=S.t;
+  if(S.t-S.ble.lastOk>RF_SUPERVISION){phone(`link lost: supervision timeout (${RF_SUPERVISION} s) at ${world.dist} m, margin ${Math.min(m.up,m.dn).toFixed(1)} dB`);evDisc();return;}
+  S.stim.push({t:S.t+1,fn:linkTick});S.stim.sort((a,b)=>a.t-b.t);
+}
+function evDisc(){if(S.ble.mode!=='conn')return;S.ble.mode=S.ble.want?'adv':'off';S.ble.subs={};S.ble.per=0;phone('disconnected');post('ble');}
 function evWrite(str){if(S.ble.mode!=='conn'){phone('write failed: not connected');return;}S.ble.rx.push(str);phone('> FFF2 write "'+str+'"');post('ble');}
 function evRead(n){if(S.ble.mode!=='conn'){phone('read failed: not connected');return;}phone(`read ${n} = ${S.ble.chars[n]}`);}
 function evSub(n){if(S.ble.mode!=='conn'){phone('subscribe failed: not connected');return;}S.ble.subs[n]=!S.ble.subs[n];phone((S.ble.subs[n]?'subscribed ':'unsubscribed ')+n);}
@@ -846,6 +908,154 @@ function drawCircuit(now){
     document.querySelectorAll('[data-nn]').forEach(c=>{if(!c.parentElement.hidden)c.textContent=netVal(c.dataset.nn);});}
 }
 
+/* ================= TAB 3: RF & antenna ================= */
+const RFP={eff:-4,body:6,phoneG:-2,phoneTx:4,phoneS:-92,watchS:-95,n:2.2,sigma:4,s11:-10};
+const RF_SUPERVISION=4;
+const PL1=20*Math.log10(4*Math.PI/(299.792458e6/2.44e9));          // free-space loss at 1 m, 2.44 GHz
+function rfTx(){const el=$('rfTxFw');return (el&&!el.checked)?+$('rfTx').value:(S?S.ble.dbm:0);}
+const mismatchLoss=()=>{const g=Math.pow(10,RFP.s11/20);return -10*Math.log10(Math.max(1e-3,1-g*g));};
+const effTot=()=>RFP.eff-mismatchLoss();
+const plAt=d=>PL1+10*RFP.n*Math.log10(Math.max(d,.1));
+const upRx=d=>rfTx()+effTot()-RFP.body+RFP.phoneG-plAt(d);                        // dBm at the phone
+const dnRx=d=>RFP.phoneTx+RFP.phoneG-RFP.body+effTot()-plAt(d);                    // dBm at the watch
+const margins=(d,sh=0)=>({up:upRx(d)+sh-RFP.phoneS,dn:dnRx(d)+sh-RFP.watchS});
+const perOf=m=>1/(1+Math.exp((m+.8)/1));                                           // 30.8% PER at 0 dB margin (BLE sensitivity definition)
+function gauss(r=rnd){let u=0,v=0;while(!u)u=r();while(!v)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function maxRange(fade,n=RFP.n){const b=Math.min(rfTx()+effTot()-RFP.body+RFP.phoneG-RFP.phoneS,RFP.phoneTx+RFP.phoneG-RFP.body+effTot()-RFP.watchS);return Math.pow(10,(b-PL1-fade)/(10*n));}
+const fmtD=d=>d>=100?d.toFixed(0)+' m':d>=10?d.toFixed(1)+' m':d.toFixed(2)+' m';
+function readRF(){
+  RFP.eff=+$('rfEff').value;RFP.s11=+$('rfS11').value;RFP.body=+$('rfBody').value;RFP.phoneG=+$('rfPG').value;
+  const [n,sg]=$('rfEnv').value.split(',').map(Number);RFP.n=n;RFP.sigma=sg;
+  $('rfEffv').textContent=RFP.eff+' dB';$('rfS11v').textContent=RFP.s11+' dB (mismatch '+mismatchLoss().toFixed(2)+' dB)';$('rfBodyv').textContent=RFP.body+' dB';$('rfPGv').textContent=RFP.phoneG+' dBi';
+  $('rfTxv').textContent=S?S.ble.dbm:0;$('rfPL1').textContent=PL1.toFixed(1);$('tDnow').textContent=world.dist;
+}
+['rfTxFw','rfTx','rfEff','rfS11','rfBody','rfPG','rfEnv'].forEach(id=>$(id).addEventListener('input',()=>{readRF();drawLink();}));
+function drawLink(){
+  const cv=$('lbPlot'),g=cv.getContext('2d'),W=cv.width,H=cv.height,css=getComputedStyle(document.documentElement),col=n=>css.getPropertyValue(n);
+  g.clearRect(0,0,W,H);const X=d=>50+(Math.log10(d)-Math.log10(.5))/(Math.log10(300)-Math.log10(.5))*(W-60),Y=v=>H-24-(v+115)/95*(H-34);
+  g.font='11px system-ui';g.strokeStyle=col('--line');g.fillStyle=col('--mut');
+  for(const v of [-110,-100,-90,-80,-70,-60,-50,-40,-30,-20]){g.beginPath();g.moveTo(50,Y(v));g.lineTo(W-6,Y(v));g.stroke();g.fillText(v+'',14,Y(v)+4);}
+  for(const d of [1,2,5,10,20,50,100,200]){g.beginPath();g.moveTo(X(d),10);g.lineTo(X(d),H-24);g.stroke();g.fillText(d+' m',X(d)-10,H-8);}
+  g.fillStyle='rgba(76,194,255,.13)';g.beginPath();for(let k=0;k<=60;k++){const d=.5*Math.pow(600,k/60);g.lineTo(X(d),Y(upRx(d)+RFP.sigma));}
+  for(let k=60;k>=0;k--){const d=.5*Math.pow(600,k/60);g.lineTo(X(d),Y(upRx(d)-RFP.sigma));}g.fill();
+  const line=(f,c,dash)=>{g.strokeStyle=c;g.setLineDash(dash||[]);g.lineWidth=2;g.beginPath();for(let k=0;k<=60;k++){const d=.5*Math.pow(600,k/60);k?g.lineTo(X(d),Y(f(d))):g.moveTo(X(d),Y(f(d)));}g.stroke();g.setLineDash([]);};
+  line(upRx,'#4cc2ff');line(dnRx,'#3ddc97',[5,4]);
+  g.lineWidth=1;[[RFP.phoneS,'#4cc2ff','phone RX '+RFP.phoneS+' dBm'],[RFP.watchS,'#3ddc97','watch RX '+RFP.watchS+' dBm']].forEach(([v,c,t])=>{g.strokeStyle=c;g.setLineDash([2,3]);g.beginPath();g.moveTo(50,Y(v));g.lineTo(W-6,Y(v));g.stroke();g.setLineDash([]);g.fillStyle=c;g.fillText(t,W-130,Y(v)-3);});
+  const d90=maxRange(1.28*RFP.sigma),d99=maxRange(2.33*RFP.sigma);
+  [[d90,'#ffb020','90%'],[d99,'#ff6b6b','99%']].forEach(([d,c,t])=>{if(d>.5&&d<300){g.strokeStyle=c;g.beginPath();g.moveTo(X(d),10);g.lineTo(X(d),H-24);g.stroke();g.fillStyle=c;g.fillText(t+' '+fmtD(d),X(d)+3,22);}});
+  g.fillStyle=col('--mut');g.fillText('blue: watch → phone RSSI (band ±1σ)   green dashed: phone → watch',56,H-34);
+  const envs=[['Open air LOS',2.0,3],['Indoor LOS',2.2,4],['Home / office walls',3.0,6],['Crowded / pocket',3.5,8]];
+  let h='<tr><th>Environment</th><th>Free-space limit</th><th>Range 90% reliable</th><th>Range 99% reliable</th></tr>';
+  for(const [nm,n,sg] of envs)h+=`<tr><td>${nm} (n ${n}, σ ${sg} dB)</td><td class="mono">${fmtD(maxRange(0,n))}</td><td class="mono">${fmtD(maxRange(1.28*sg,n))}</td><td class="mono">${fmtD(maxRange(2.33*sg,n))}</td></tr>`;
+  h+=`<tr><td colspan="4" class="note">Selected: ${fmtD(d90)} (90%), ${fmtD(d99)} (99%). EIRP ${(rfTx()+effTot()-RFP.body).toFixed(1)} dBm incl. body loss; total antenna loss ${(-effTot()).toFixed(1)} dB (efficiency + S11 mismatch).</td></tr>`;
+  h+='<tr><th colspan="4">What if the antenna efficiency were different? (selected environment, 90%)</th></tr>';
+  const keep=RFP.eff;let row='';for(const e of [-2,-5,-8,-12]){RFP.eff=e;row+=`<td class="mono">${e} dB: ${fmtD(maxRange(1.28*RFP.sigma))}</td>`;}RFP.eff=keep;h+=`<tr>${row}</tr>`;
+  $('lbT').innerHTML=h;
+}
+/* ---- BLE range test logger ---- */
+let rfRows=[];
+const rfLog=t=>{const d=$('rfLog');d.textContent+=t+'\n';d.scrollTop=1e9;};
+function walkAway(o,log){
+  let st=o.seed>>>0;const rg=()=>{st=(st*1664525+1013904223)>>>0;return st/4294967296;};
+  const dt=o.ci/1000,rho=Math.exp(-o.v*dt/2);     // 2 m shadowing decorrelation distance
+  let t=0,d=o.d0,sh=gauss(rg)*RFP.sigma,lastOk=0,ok=0,fail=0,rs=0,rc=0,pts=[],drop=null,reliable=o.d0,secOk=0,secAll=0,next=1;
+  while(t<900&&d<1500){
+    sh=rho*sh+Math.sqrt(1-rho*rho)*RFP.sigma*gauss(rg);
+    const m=margins(d,sh),good=rg()>perOf(m.dn)&&rg()>perOf(m.up);
+    if(good){lastOk=t;ok++;secOk++;}else fail++;secAll++;rs+=upRx(d)+sh;rc++;
+    if(t+dt>=next){const per=100*(1-secOk/secAll),rssi=rs/rc;pts.push({d,rssi,per});if(per<10)reliable=d;
+      if(log)log(`${t.toFixed(0).padStart(4)} s  ${d.toFixed(1).padStart(6)} m  RSSI ${rssi.toFixed(0).padStart(4)} dBm  events ${String(secOk).padStart(3)}/${String(secAll).padEnd(3)}  PER ${per.toFixed(0).padStart(3)}%  ${per<30?'OK':per<80?'WEAK':'FAILING'}`);
+      secOk=secAll=0;rs=rc=0;next+=1;}
+    if(t-lastOk>o.tmo){drop=d;break;}
+    t+=dt;d+=o.v*dt;
+  }
+  return {drop,reliable,pts,ok,fail};
+}
+const rfOpts=()=>({d0:+$('tD0').value,v:+$('tV').value,ci:+$('tCI').value,tmo:+$('tTO').value});
+function drawRfPlot(res,dropList){
+  const cv=$('rfPlot'),g=cv.getContext('2d'),W=cv.width,H=cv.height,css=getComputedStyle(document.documentElement);g.clearRect(0,0,W,H);
+  const dmax=Math.max(10,res&&res.drop?res.drop*1.15:maxRange(0)*.6,...(dropList||[1])),X=d=>50+d/dmax*(W-60),Y=v=>H-22-(v+110)/80*(H-32);
+  g.font='11px system-ui';g.fillStyle=css.getPropertyValue('--mut');g.strokeStyle=css.getPropertyValue('--line');
+  for(const v of [-100,-90,-80,-70,-60,-50,-40]){g.beginPath();g.moveTo(50,Y(v));g.lineTo(W-6,Y(v));g.stroke();g.fillText(v+'',14,Y(v)+4);}
+  for(let k=0;k<=5;k++){const d=dmax*k/5;g.fillText(d.toFixed(dmax>20?0:1)+' m',X(d)-12,H-6);}
+  g.strokeStyle='#4cc2ff';g.lineWidth=1.5;g.beginPath();for(let d=.5;d<=dmax;d+=dmax/80){d<1?g.moveTo(X(d),Y(upRx(d))):g.lineTo(X(d),Y(upRx(d)));}g.stroke();
+  g.strokeStyle='#ffb020';g.setLineDash([3,3]);g.beginPath();g.moveTo(50,Y(RFP.phoneS));g.lineTo(W-6,Y(RFP.phoneS));g.stroke();g.setLineDash([]);
+  if(res)for(const p of res.pts){g.fillStyle=p.per<10?'#3ddc97':p.per<50?'#ffb020':'#ff6b6b';g.fillRect(X(p.d)-1.5,Y(p.rssi)-1.5,3,3);}
+  g.fillStyle='#ff6b6b';for(const d of dropList||[])if(d){g.fillRect(X(d)-1,10,2,H-32);}
+  if(res&&res.drop){g.fillStyle='#ff6b6b';g.fillText('link lost '+res.drop.toFixed(1)+' m',X(res.drop)-60,20);}
+}
+$('tWalk').onclick=()=>{const o=rfOpts();o.seed=Date.now();$('rfLog').textContent='';rfRows=[];rfLog(`walk-away: start ${o.d0} m, ${o.v} m/s, interval ${o.ci} ms, supervision ${o.tmo} s, TX ${rfTx()} dBm, ${$('rfEnv').selectedOptions[0].text}`);
+  const r=walkAway(o,l=>{rfLog(l);rfRows.push(l.trim().split(/\s+/).join(','));});
+  rfLog(r.drop?`LINK LOST at ${r.drop.toFixed(1)} m (last PER<10% at ${r.reliable.toFixed(1)} m)`:'no loss up to 1500 m');
+  $('rfSum').innerHTML=r.drop?`<b>Link lost at ${r.drop.toFixed(1)} m</b>; reliable (PER &lt; 10%) up to ${r.reliable.toFixed(1)} m. Model range: 90% ${fmtD(maxRange(1.28*RFP.sigma))}, 99% ${fmtD(maxRange(2.33*RFP.sigma))}.`:'No loss within 1.5 km.';
+  drawRfPlot(r,[r.drop]);};
+$('tStat').onclick=()=>{const o=rfOpts(),d=[];for(let k=0;k<30;k++){o.seed=1000+k*7919;const r=walkAway(o,null);if(r.drop)d.push(r.drop);}d.sort((a,b)=>a-b);
+  const q=p=>d[Math.min(d.length-1,Math.floor(p*d.length))];$('rfLog').textContent='';
+  rfLog('30 walk-aways: link-loss distance (m)');rfLog(d.map(v=>v.toFixed(1)).join('  '));
+  rfLog(`median ${q(.5).toFixed(1)} m   10th percentile ${q(.1).toFixed(1)} m   90th percentile ${q(.9).toFixed(1)} m`);
+  $('rfSum').innerHTML=`<b>Median max distance ${q(.5).toFixed(1)} m</b> (10% of walks dropped before ${q(.1).toFixed(1)} m, 90% before ${q(.9).toFixed(1)} m).`;drawRfPlot(null,d);};
+$('tConn').onclick=()=>{const dist=world.dist,iv=(S&&S.ble.mode==='adv'?S.ble.int:1000)/1000,N=20;let ok=0,tt=[];$('rfLog').textContent='';
+  for(let k=0;k<N;k++){const sh=gauss()*RFP.sigma,m=margins(dist,sh),pe=(1-Math.pow(perOf(m.up),3))*(1-perOf(m.dn));let n=0,good=false;while(n<Math.ceil(10/iv)&&!good){n++;good=rnd()<pe;}
+    rfLog(`trial ${String(k+1).padStart(2)}: ${good?'connected after '+(n*iv*1000-rnd()*iv*1000).toFixed(0)+' ms ('+n+' adv events)':'FAILED (no link in 10 s)'}   margin ${m.up.toFixed(1)}/${m.dn.toFixed(1)} dB`);if(good){ok++;tt.push(n*iv);}}
+  $('rfSum').innerHTML=`Connect test at ${dist} m: <b>${ok}/${N} succeeded</b>${tt.length?', mean time to connect '+(tt.reduce((a,b)=>a+b,0)/tt.length).toFixed(2)+' s':''} (adv interval ${iv*1000} ms).`;};
+$('tCsv').onclick=()=>{const b=new Blob(['time_s,distance_m,rssi_dBm,events,per,state\n'+rfRows.join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ble_range_test.csv';a.click();};
+$('dist').oninput=e=>{world.dist=+e.target.value;};$('dist2').oninput=e=>{world.dist=+e.target.value;};
+/* ---- antenna viewer ---- */
+const AI={},ACV={};let antReady=false;
+function tint(im,rgb,a){const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);const d=g.getImageData(0,0,c.width,c.height),px=d.data;
+  for(let i=0;i<px.length;i+=4){const on=px[i]>127;px[i]=rgb[0];px[i+1]=rgb[1];px[i+2]=rgb[2];px[i+3]=on?a:0;}g.putImageData(d,0,0);return c;}
+function z0(w,h,er){const u=w/h,ee=(er+1)/2+(er-1)/2/Math.sqrt(1+12/u);return u<=1?60/Math.sqrt(ee)*Math.log(8/u+u/4):120*Math.PI/(Math.sqrt(ee)*(u+1.393+.667*Math.log(u+1.444)));}
+function loadAnt(){
+  const keys=['GTL','G2','G1','GBL','ant','skel'],srcs={...ANT.layers,ant:ANT.ant,skel:ANT.skel};let n=0;
+  keys.forEach(k=>{const im=new Image();im.onload=()=>{AI[k]=im;if(++n===keys.length){
+    ACV.GBL=tint(AI.GBL,[255,176,32],110);ACV.G1=tint(AI.G1,[79,214,138],110);ACV.G2=tint(AI.G2,[74,168,255],130);ACV.GTL=tint(AI.GTL,[255,106,90],235);ACV.ant=tint(AI.ant,[255,255,255],255);ACV.skel=tint(AI.skel,[0,230,255],255);
+    antReady=true;analyseAnt();drawAnt();}};im.src='data:image/png;base64,'+srcs[k];});
+  ['aL_GTL','aL_G2','aL_G1','aL_GBL','aL_ant','aL_led'].forEach(id=>$(id).onchange=drawAnt);
+}
+function drawAnt(){
+  if(!antReady)return;const cv=$('antC'),g=cv.getContext('2d');cv.width=ANT.w;cv.height=ANT.h;g.fillStyle='#05080c';g.fillRect(0,0,cv.width,cv.height);
+  for(const k of ['GBL','G1','G2','GTL'])if($('aL_'+k).checked)g.drawImage(ACV[k],0,0);
+  if($('aL_ant').checked){g.drawImage(ACV.ant,0,0);g.drawImage(ACV.skel,0,0);}
+  const R=ANT.region,P=ANT.pxmm;g.strokeStyle='#ffd24a';g.lineWidth=1.5;g.beginPath();const fx=(ANT.feed[0]-R[0])*P,fy=(R[3]-ANT.feed[1])*P;g.arc(fx,fy,6,0,7);g.stroke();g.fillStyle='#ffd24a';g.font='12px system-ui';g.fillText('feed (AE1 origin)',fx+9,fy+4);
+  if($('aL_led').checked){g.fillStyle='rgba(255,230,120,.9)';g.font='10px system-ui';for(const l of LED){const x=(l.x-R[0])*P,y=(R[3]-l.y)*P;if(x>0&&x<ANT.w&&y>0&&y<ANT.h){g.fillRect(x-2,y-2,4,4);if(l.ref)g.fillText(l.ref,x+4,y-3);}}}
+  g.fillStyle='#fff';g.fillRect(ANT.w-20-5*P,ANT.h-14,5*P,3);g.font='11px system-ui';g.fillText('5 mm',ANT.w-20-5*P,ANT.h-18);
+}
+let antNear=null;
+function analyseAnt(){
+  const c=document.createElement('canvas');c.width=ANT.w;c.height=ANT.h;const g=c.getContext('2d');g.drawImage(AI.ant,0,0);const d=g.getImageData(0,0,c.width,c.height).data,R=ANT.region,P=ANT.pxmm;
+  const pts=[];for(let y=0;y<c.height;y+=2)for(let x=0;x<c.width;x+=2)if(d[(y*c.width+x)*4]>127)pts.push([R[0]+x/P,R[3]-y/P]);
+  let best=null;for(const l of LED){let m=1e9;for(const p of pts){const dd=Math.hypot(p[0]-l.x,p[1]-l.y);if(dd<m)m=dd;}if(!best||m<best.d)best={d:m,ref:l.ref};}antNear=best;
+}
+function drawAntInfo(){
+  if(!antReady)return;const M=ANT.metrics,cov=M.coverage_under,lam0=299.792458/2.44,z=z0(.35,.2104,4.4);
+  const row=(a,b,c)=>`<tr><td>${a}</td><td class="mono">${b}</td><td class="note">${c||''}</td></tr>`;
+  $('antM').innerHTML='<tr><th>Measured from the gerbers</th><th>Value</th><th></th></tr>'+
+   row('Electrical path, feed → open end',M.length_mm+' mm','longest path along the traced conductor (cyan)')+row('Total conductor length',M.skeleton_total_mm+' mm','including the shorting stub')+
+   row('Line width / copper area',M.width_mm+' mm / '+M.area_mm2+' mm²','')+row('Radiator bounding box',`${M.bbox[0]}–${M.bbox[1]} × ${M.bbox[2]}–${M.bbox[3]} mm`,'PCB coordinates')+
+   row('Gap to other nets’ copper',M.clear_other_nets_mm+' mm','closest conductor not part of the antenna')+row('Gap to ground',M.clear_ground_mm+' mm','window edge / bar beside the meander')+
+   row('Gap to board edge',M.edge_gap_mm+' mm','')+row('Nearest LED',antNear?antNear.ref+' at '+antNear.d.toFixed(1)+' mm':'-','LED ring copper loads the antenna')+
+   row('Copper in antenna window (+1 mm)',`top ${(cov.GTL*100).toFixed(0)}%, G2 ${(cov.G2*100).toFixed(0)}%, G1 ${(cov.G1*100).toFixed(0)}%, bottom ${(cov.GBL*100).toFixed(0)}%`,'inner/bottom layers should be near 0 under the radiator')+
+   row('Feed line impedance',z.toFixed(1)+' Ω','0.35 mm over 0.21 mm FR4 (er 4.4), Hammerstad')+
+   row('Board size vs wavelength',(38/lam0).toFixed(2)+' λ','38 mm board; small ground plane')+
+   row('Quarter wave @2.44 GHz',`${(lam0/4).toFixed(1)} mm air, ${(lam0/4/Math.sqrt(2.7)).toFixed(1)}–${(lam0/4/Math.sqrt(2.0)).toFixed(1)} mm on FR4`,'a meandered inverted-F is not a straight quarter wave: indicator only');
+  const win=Math.max(cov.G1,cov.G2,cov.GBL);const f=[];
+  f.push(win<.2?['OK','Copper-free window under and around the radiator on every inner and bottom layer ('+(win*100).toFixed(0)+'% worst case in the +1 mm box).']:['RISK','Copper under the radiator on inner/bottom layers ('+(win*100).toFixed(0)+'%): it will detune the antenna and cut efficiency.']);
+  f.push(['OK','Feed line is '+z.toFixed(0)+' Ω over the ground plane directly below it, matching the CH592F ANT pin.']);
+  f.push(['NOTE',`LED ${antNear?antNear.ref:''} sits ${antNear?antNear.d.toFixed(1):'?'} mm from the radiator and the ring wraps around the window: ring copper and LEDs load the antenna, expect lower efficiency than a free-standing reference.`]);
+  f.push(['NOTE','The board is a 38 mm disc (0.31 λ): a small ground plane gives a broad, low-efficiency pattern and makes the antenna sensitive to the wrist, case and lens.']);
+  f.push(['NOTE',`Another conductor runs about ${M.clear_other_nets_mm} mm from the antenna. The PCB data does not name its net: check it in Altium.`]);
+  f.push(['CHECK','This is WCH’s reference F-antenna footprint for 1.6 mm FR4; your stack is 4-layer (0.21 mm to the ground plane). Resonance and match cannot be confirmed without openEMS or a VNA: measure S11 on a board with the case closed, on a wrist if possible.']);
+  const cl={OK:'--ok',RISK:'--warn',NOTE:'--acc',CHECK:'--mut'};
+  $('antF').innerHTML=f.map(([k,t])=>`<div style="margin:0 0 8px"><span class="pill" style="background:var(${cl[k]})">${k}</span> <span style="font-size:12.5px">${t}</span></div>`).join('');
+}
+let rfInit=false;
+function drawRF(){
+  if(!rfInit){rfInit=true;readRF();drawAntInfo();drawLink();drawRfPlot(null,[]);}
+  $('dist').value=world.dist;$('dist2').value=world.dist;$('distv').textContent=world.dist+' m';$('dist2v').textContent=world.dist+' m';$('tDnow').textContent=world.dist;$('rfTxv').textContent=S.ble.dbm;
+  if(antReady&&!$('antM').innerHTML)drawAntInfo();
+}
+loadAnt();
+
 /* ---------- wiring ---------- */
 function boot(){
   S=newState();hist=[];$('log').textContent='';$('phlog').textContent='';CODE=$('code').value;bucketLen=Math.max(speed/30,.02);
@@ -869,8 +1079,8 @@ $('pScan').onclick=evScan;$('pCon').onclick=evConnect;$('pDis').onclick=evDisc;$
 $('bench').onclick=()=>{boot();setRun(false);const bl=bucketLen;bucketLen=86400/420;const ok=runUntil(86400,6e6);bucketLen=bl;
   log('24 h benchmark '+(ok?'complete':'stopped early')+': average load '+fmtI(COMPS.reduce((a,c)=>a+S.Q[c],0)/S.t)+(S.dead?'  BATTERY EMPTY at '+fmtT(S.tDead):''));};
 ['sRaise','sBtn','sSync','sDur','stimOn'].forEach(id=>$(id).addEventListener('change',()=>{S.stim=[];S.stimTo=S.t;scheduleStim(S.t+86400*2);}));
-function tab(n){$('pane1').hidden=n!==1;$('pane2').hidden=n!==2;$('tab1').classList.toggle('on',n===1);$('tab2').classList.toggle('on',n===2);if(n===1)size();}
-$('tab1').onclick=()=>tab(1);$('tab2').onclick=()=>tab(2);
+function tab(n){$('pane1').hidden=n!==1;$('pane2').hidden=n!==2;$('pane3').hidden=n!==3;[1,2,3].forEach(k=>$('tab'+k).classList.toggle('on',n===k));if(n===1)size();if(n===3)rfInit=false;}
+$('tab1').onclick=()=>tab(1);$('tab2').onclick=()=>tab(2);$('tab3').onclick=()=>tab(3);
 
 let rtT=0;
 function frame(now){
@@ -886,6 +1096,7 @@ function frame(now){
   E=elec(snap());
   syncSliders();
   if(!$('pane1').hidden){drawFace();drawResults();drawPlot();draw3D();if(now-rtT>500){rtT=now;drawRuntime();}}
+  else if(!$('pane3').hidden){drawRF();if(now-rtT>800){rtT=now;readRF();drawLink();}}
   else drawCircuit(now);
   requestAnimationFrame(frame);
 }

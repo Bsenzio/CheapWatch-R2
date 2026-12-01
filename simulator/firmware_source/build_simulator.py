@@ -98,12 +98,20 @@ mesh = {"meta": gz(json.dumps(nm).encode()),
         "v": gz(np.concatenate(vs).astype(np.float32).tobytes()),
         "i": gz(np.concatenate(is_).astype(np.uint32).tobytes())}
 
+# ---------- antenna from the Gerbers ----------
+import sys; sys.path.insert(0, str(here))
+import antenna_analysis as AA
+gdir = root / "Outputs_Iteration4" / "Gerber" / "Gerber"
+ANT = AA.analyse(str(gdir)); ANT.pop("rects", None)
+print("openEMS rects:", AA.export_openems(str(gdir), str(here / "openems")))
+
 # ---------- assemble ----------
 src = (here / "src" / "simulator.src.html").read_text(encoding="utf-8")
 three = (view / "three.min.js").read_text(encoding="utf-8") + "\n" + (view / "OrbitControls.js").read_text(encoding="utf-8")
 out = (src.replace("/*__THREE__*/", three.replace("</script", "<\\/script"))
           .replace("__LEDS__", json.dumps(leds)).replace("__MESH__", json.dumps(mesh))
-          .replace("__NET__", json.dumps(NET, ensure_ascii=True)))
+          .replace("__NET__", json.dumps(NET, ensure_ascii=True))
+          .replace("__ANT__", json.dumps(ANT)))
 (here / "CheapWatchR2_Simulator.html").write_text(out, encoding="utf-8")
 print("ring", len(ring), "segs", [[e["ref"] + e["seg"] for e in d] for d in segs], "deg", degree["ref"],
       "status", [e["ref"] for e in status], "size MB", round(len(out) / 1e6, 2))
