@@ -66,7 +66,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:2px 4px;b
 <header>
   <h1>CheapWatch R2 &mdash; Firmware, 3D, Circuit &amp; Power Simulator</h1>
   <small>CH592F (RISC-V + BLE 5) &middot; LSM6DS3TR-C IMU &middot; MMC5603 mag &middot; 3&times;74HC595 + 10 PMOS row switches &middot; 91 LEDs &middot; TP4054 charger &middot; XC6206 3V3 LDO &middot; ERM haptic &mdash; nets taken from your PCB</small>
-  <nav><button id="tab1" class="on">Watch &amp; Firmware</button><button id="tab2">Circuit &amp; Power Flow</button><button id="tab3">RF &amp; Antenna</button></nav>
+  <nav><button id="tab1" class="on">Watch &amp; Firmware</button><button id="tab2">Circuit &amp; Power Flow</button><button id="tab3">RF &amp; Antenna</button><button id="tab4">EM Results (openEMS)</button></nav>
 </header>
 
 <!-- ================= TAB 1 ================= -->
@@ -277,9 +277,30 @@ Always yield inside loops, or the page will hang.</pre></details>
     <p class="note">The same link model drives the virtual phone in the first tab: scan RSSI, connect time, connection loss (supervision timeout) and the extra radio current from retransmissions.</p>
   </div>
   <div class="card wide"><h2>Real electromagnetic simulation and measurement</h2>
-    <p class="note" style="margin:0 0 6px">openEMS has no WebAssembly build (C++ with VTK/HDF5/Boost), so a field solver cannot run in this page. A model generated from your gerbers is in <span class="mono">Simulator/openems/</span> (<span class="mono">cheapwatch_antenna_openems.py</span> + <span class="mono">rects.json</span>): install openEMS, run it, and you get S11 and a far-field pattern. It has not been run yet &mdash; open it with <span class="mono">--view</span> first.</p>
+    <p class="note" style="margin:0 0 6px">openEMS has no WebAssembly build (C++ with VTK/HDF5/Boost), so a field solver cannot run in this page. The model generated from your gerbers (<span class="mono">Simulator/openems/cheapwatch_antenna_openems.py</span> + <span class="mono">rects.json</span>) was run locally with openEMS v0.37.0 and the results are in the <b>EM Results</b> tab. The run is not fully converged and leaves out the case, battery and wrist, so treat it as an indication, not a validation.</p>
     <p class="note" style="margin:0">Ground truth for the real board: a NanoVNA (about $50) S11 sweep, target below &minus;10 dB over 2.402&ndash;2.480 GHz, then type the measured value into the &ldquo;Measured S11&rdquo; slider above to see the range impact; finish with a phone walk-away test and compare it with this tab.</p>
   </div>
+</main>
+<main class="ckt" id="pane4" hidden>
+  <div class="card wide"><h2>openEMS result &mdash; antenna S11 from your Gerbers</h2>
+    <div id="emStatus" class="warnbox"></div>
+    <canvas id="emPlot" width="760" height="330" style="width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px"></canvas>
+    <div id="emHover" class="note mono" style="min-height:1.4em">Move the mouse over the plot.</div>
+    <table id="emT" style="margin-top:6px"></table>
+    <div class="row" id="emBtns" style="margin-top:8px"></div>
+  </div>
+  <div class="card"><h2>Stackup used (Iteration 4 PcbDoc)</h2><table id="emStack"></table>
+    <p class="note">Heights and Dk are read from the PcbDoc. Loss tangent 0.02 is an assumption (not stored in the PcbDoc). Copper is modelled as zero-thickness sheets at the layer mid-planes; the 10 um solder mask is left out (about 1&ndash;2&nbsp;% effect on frequency).</p></div>
+  <div class="card"><h2>Proposed tip trim (not applied)</h2><img id="emTrim" alt="trim preview" style="width:100%;border:1px solid var(--line);border-radius:8px"><p class="note" id="emTrimN"></p></div>
+  <div class="card wide"><h2>Far-field cut @ 2.44 GHz</h2><div id="emFF" class="row" style="align-items:flex-start;gap:12px"></div>
+    <p class="note">Normalised pattern cut from the same run. The peak directivity is before mismatch and efficiency; it comes from an unconverged run, so use it only as a rough indication.</p></div>
+  <div class="card wide"><h2>Limits of this result</h2>
+    <ul class="note" style="margin:0;padding-left:18px">
+      <li>Geometry comes from the Iteration 4 gerbers at 0.1 mm resolution around the antenna (coarser elsewhere); only the PCB is modelled &mdash; <b>no case, battery, wrist or LED parts</b>.</li>
+      <li>A resonance this narrow needs more time-steps than the run used; the frequency of the S11 minimum can move a few percent, and the depth of the minimum is not reliable.</li>
+      <li>Typical accuracy of this kind of model for resonance frequency is a few percent, so a shift of about 6&nbsp;% is at the edge of what it can distinguish.</li>
+      <li>Do not change the antenna from this alone. Measure S11 with a VNA on a built board (case closed) and use the &ldquo;Measured S11&rdquo; slider in the RF tab.</li>
+    </ul></div>
 </main>
 
 <script>/*__THREE__*/</script>
@@ -289,6 +310,7 @@ const $ = id => document.getElementById(id);
 const LEDS = __LEDS__;      // real LED coordinates + matrix row/col from the PCB
 const MESH = __MESH__;      // gzip+base64 tessellated STEP meshes (PCB mm + 6,6)
 const NET  = __NET__;       // netlist from the PCB: nets, parts, pins
+const EM   = __EM__;        // openEMS results (S11 runs, stackup, trim proposal, far-field images)
 const ANT  = __ANT__;       // antenna region bitmaps + metrics measured from the Gerbers
 
 /* flat LED table: 0-63 ring, 64-84 segments (digit*7+a..g), 85 degree, 86-90 status */
@@ -1044,7 +1066,7 @@ function drawAntInfo(){
   f.push(['NOTE',`LED ${antNear?antNear.ref:''} sits ${antNear?antNear.d.toFixed(1):'?'} mm from the radiator and the ring wraps around the window: ring copper and LEDs load the antenna, expect lower efficiency than a free-standing reference.`]);
   f.push(['NOTE','The board is a 38 mm disc (0.31 λ): a small ground plane gives a broad, low-efficiency pattern and makes the antenna sensitive to the wrist, case and lens.']);
   f.push(['NOTE',`Another conductor runs about ${M.clear_other_nets_mm} mm from the antenna. The PCB data does not name its net: check it in Altium.`]);
-  f.push(['CHECK','This is WCH’s reference F-antenna footprint for 1.6 mm FR4; your stack is 4-layer (0.21 mm to the ground plane). Resonance and match cannot be confirmed without openEMS or a VNA: measure S11 on a board with the case closed, on a wrist if possible.']);
+  f.push(['CHECK','This is WCH’s reference F-antenna footprint for 1.6 mm FR4; your board is also about 1.6 mm and the antenna window is copper-free on every inner layer, so the radiator sees the same stack. The openEMS run (EM Results tab) puts the resonance below the BLE band, but it is not converged and omits the case, battery and wrist: confirm with a VNA S11 sweep on a board with the case closed, on a wrist if possible, before changing the antenna.']);
   const cl={OK:'--ok',RISK:'--warn',NOTE:'--acc',CHECK:'--mut'};
   $('antF').innerHTML=f.map(([k,t])=>`<div style="margin:0 0 8px"><span class="pill" style="background:var(${cl[k]})">${k}</span> <span style="font-size:12.5px">${t}</span></div>`).join('');
 }
@@ -1079,8 +1101,52 @@ $('pScan').onclick=evScan;$('pCon').onclick=evConnect;$('pDis').onclick=evDisc;$
 $('bench').onclick=()=>{boot();setRun(false);const bl=bucketLen;bucketLen=86400/420;const ok=runUntil(86400,6e6);bucketLen=bl;
   log('24 h benchmark '+(ok?'complete':'stopped early')+': average load '+fmtI(COMPS.reduce((a,c)=>a+S.Q[c],0)/S.t)+(S.dead?'  BATTERY EMPTY at '+fmtT(S.tDead):''));};
 ['sRaise','sBtn','sSync','sDur','stimOn'].forEach(id=>$(id).addEventListener('change',()=>{S.stim=[];S.stimTo=S.t;scheduleStim(S.t+86400*2);}));
-function tab(n){$('pane1').hidden=n!==1;$('pane2').hidden=n!==2;$('pane3').hidden=n!==3;[1,2,3].forEach(k=>$('tab'+k).classList.toggle('on',n===k));if(n===1)size();if(n===3)rfInit=false;}
-$('tab1').onclick=()=>tab(1);$('tab2').onclick=()=>tab(2);$('tab3').onclick=()=>tab(3);
+/* ---------- EM Results tab (openEMS runs embedded at build time) ---------- */
+const EMCOL={base:'#ff6a5a',trim:'#3ddc97'};
+const emMl=s=>-10*Math.log10(Math.max(1e-3,1-Math.pow(10,s/10)));
+function emAt(run,f){const a=run.s11;let i=0;while(i<a.length-2&&a[i+1][0]<f)i++;const p=a[i],q=a[i+1],t=(f-p[0])/(q[0]-p[0]);return p[1]+(q[1]-p[1])*t;}
+function emInfo(run){const a=run.s11;let mi=0;a.forEach((p,i)=>{if(p[1]<a[mi][1])mi=i;});const inb=a.filter(p=>p[0]>=2.402&&p[0]<=2.480).map(p=>p[1]);
+  return{fmin:a[mi][0],smin:a[mi][1],b0:emAt(run,2.402),b1:emAt(run,2.44),b2:emAt(run,2.48),worst:Math.max(...inb),mean:inb.reduce((x,y)=>x+y,0)/inb.length};}
+const EMX={f0:2.2,f1:2.7,y0:0,y1:-25,l:46,r:12,t:12,b:30};
+function emDraw(){
+  const cv=$('emPlot'),g=cv.getContext('2d'),W=cv.width,H=cv.height,css=getComputedStyle(document.documentElement),col=n=>css.getPropertyValue(n).trim();
+  g.clearRect(0,0,W,H);const X=f=>EMX.l+(f-EMX.f0)/(EMX.f1-EMX.f0)*(W-EMX.l-EMX.r),Y=s=>EMX.t+(s-EMX.y0)/(EMX.y1-EMX.y0)*(H-EMX.t-EMX.b);
+  g.fillStyle='rgba(76,194,255,.14)';g.fillRect(X(2.402),EMX.t,X(2.480)-X(2.402),H-EMX.t-EMX.b);
+  g.font='11px system-ui';g.fillStyle=col('--mut');g.strokeStyle=col('--line');g.lineWidth=1;g.textAlign='center';
+  for(let f=2.2;f<=2.7001;f+=0.1){g.beginPath();g.moveTo(X(f),EMX.t);g.lineTo(X(f),H-EMX.b);g.stroke();g.fillText(f.toFixed(1)+' GHz',X(f),H-12);}
+  g.textAlign='right';for(let s=0;s>=-25;s-=5){g.beginPath();g.moveTo(EMX.l,Y(s));g.lineTo(W-EMX.r,Y(s));g.stroke();g.fillText(s+' dB',EMX.l-5,Y(s)+4);}
+  g.setLineDash([6,4]);g.strokeStyle=col('--warn');g.beginPath();g.moveTo(EMX.l,Y(-10));g.lineTo(W-EMX.r,Y(-10));g.stroke();g.setLineDash([]);
+  g.fillStyle=col('--warn');g.textAlign='left';g.fillText('-10 dB target',EMX.l+6,Y(-10)-4);g.fillStyle=col('--acc');g.fillText('BLE band 2.402-2.480',X(2.402)+3,EMX.t+12);
+  EM.runs.forEach(run=>{g.strokeStyle=EMCOL[run.id]||'#fff';g.lineWidth=2;g.beginPath();run.s11.forEach((p,i)=>{const y=Math.max(EMX.y1,Math.min(EMX.y0,p[1]));i?g.lineTo(X(p[0]),Y(y)):g.moveTo(X(p[0]),Y(y));});g.stroke();});
+  g.lineWidth=1;let lx=EMX.l+8;EM.runs.forEach(run=>{g.fillStyle=EMCOL[run.id]||'#fff';g.fillRect(lx,H-EMX.b-18,14,3);g.fillStyle=col('--tx');g.textAlign='left';g.fillText(run.label,lx+18,H-EMX.b-13);lx+=g.measureText(run.label).width+44;});
+}
+function emTable(){
+  const th='<tr><th>Run</th><th>S11 min</th><th>@ 2.402</th><th>@ 2.440</th><th>@ 2.480</th><th>Worst in band</th><th>Mismatch loss @ 2.44</th><th>Solver</th></tr>';let h=th;
+  EM.runs.forEach(run=>{const m=emInfo(run),ok=m.worst<=-10;
+    h+=`<tr><td style="color:${EMCOL[run.id]}">${run.label}</td><td class="mono">${m.smin.toFixed(1)} dB @ ${m.fmin.toFixed(3)} GHz</td><td class="mono">${m.b0.toFixed(1)}</td><td class="mono">${m.b1.toFixed(1)}</td><td class="mono">${m.b2.toFixed(1)}</td>
+    <td class="mono" style="color:var(${ok?'--ok':'--warn'})">${m.worst.toFixed(1)} dB ${ok?'(meets -10)':'(above -10)'}</td><td class="mono">${emMl(m.b1).toFixed(2)} dB</td>
+    <td class="note">${run.steps?run.steps.toLocaleString()+' steps':''}${run.converged?', converged':', <b>not converged</b>'}${run.end_db!=null?' ('+run.end_db.toFixed(1)+' dB)':''}${run.wall_s?', '+Math.round(run.wall_s/60)+' min':''}${run.dir_dbi!=null?', Dmax '+run.dir_dbi.toFixed(2)+' dBi':''}</td></tr>`;});
+  $('emT').innerHTML=h;
+}
+function emInit(){
+  if(!EM.runs.length){$('emStatus').textContent='No openEMS results were embedded in this build.';return;}
+  const base=EM.runs[0],m=emInfo(base),nc=EM.runs.some(r=>!r.converged);
+  $('emStatus').innerHTML=`<b>${EM.tool}.</b> As designed, the S11 minimum is ${m.smin.toFixed(1)} dB at ${m.fmin.toFixed(3)} GHz and ${m.b1.toFixed(1)} dB at 2.44 GHz (mismatch loss ${emMl(m.b1).toFixed(1)} dB). `+(nc?'<b>The run did not converge</b>, so the position of the minimum may move a few percent. ':'')+'This is an indication of detuning, not a validation: no case, battery or wrist is modelled.';
+  emTable();
+  $('emStack').innerHTML='<tr><th>Layer</th><th>Thickness</th><th>Model</th></tr>'+EM.stack.map(r=>`<tr><td>${r[0]}</td><td class="mono">${r[1]}</td><td class="mono">${r[2]}</td></tr>`).join('');
+  if(EM.trim_png){$('emTrim').src='data:image/png;base64,'+EM.trim_png;}
+  if(EM.trim)$('emTrimN').innerHTML=`Open end of the meander at PCB (${EM.trim.tip[0]}, ${EM.trim.tip[1]}) mm. Proposed cut: shorten the left vertical arm so it ends at <b>y = ${EM.trim.cut[1]} mm</b> (x about ${EM.trim.cut[0]}); this removes ${EM.trim.trim_mm} mm of electrical length (${EM.trim.removed_mm2} mm&sup2; of copper) from a ${EM.trim.path_mm} mm path. The length comes from scaling the frequency (2.285 to 2.44 GHz), not from a calculation; <b>do not apply it before a VNA measurement confirms the shift</b>.`;
+  $('emFF').innerHTML=EM.runs.filter(r=>r.ff).map(r=>`<figure style="margin:0;flex:1;min-width:260px"><img src="data:image/png;base64,${r.ff}" style="width:100%;border:1px solid var(--line);border-radius:8px;background:#fff"><figcaption class="note">${r.label}</figcaption></figure>`).join('');
+  const b=$('emBtns');b.innerHTML='';
+  EM.runs.forEach(run=>{const bt=document.createElement('button');bt.textContent='Use S11 @ 2.44 GHz of "'+run.label+'" in the link budget';bt.onclick=()=>{const s=Math.max(-25,Math.min(-1,Math.round(emAt(run,2.44)*2)/2));$('rfS11').value=s;readRF();drawLink();tab(3);};b.appendChild(bt);});
+  const dl=document.createElement('button');dl.className='sm';dl.textContent='Download S11 (CSV)';dl.onclick=()=>{const a=EM.runs[0].s11;let t='GHz,'+EM.runs.map(r=>'S11_dB['+r.id+']').join(',')+'\n';a.forEach((p,i)=>{t+=p[0]+','+EM.runs.map(r=>(r.s11[i]||[0,''])[1]).join(',')+'\n';});
+    const u=URL.createObjectURL(new Blob([t],{type:'text/csv'})),l=document.createElement('a');l.href=u;l.download='cheapwatch_antenna_s11_openems.csv';l.click();setTimeout(()=>URL.revokeObjectURL(u),2000);};b.appendChild(dl);
+  $('emPlot').addEventListener('mousemove',ev=>{const cv=$('emPlot'),r=cv.getBoundingClientRect(),x=(ev.clientX-r.left)*cv.width/r.width,f=EMX.f0+(x-EMX.l)/(cv.width-EMX.l-EMX.r)*(EMX.f1-EMX.f0);
+    if(f<EMX.f0||f>EMX.f1){$('emHover').textContent='';return;}$('emHover').textContent=f.toFixed(3)+' GHz   '+EM.runs.map(run=>run.id+': '+emAt(run,f).toFixed(1)+' dB').join('   ');});
+}
+let emReady=false;
+function tab(n){[1,2,3,4].forEach(k=>{$('pane'+k).hidden=n!==k;$('tab'+k).classList.toggle('on',n===k);});if(n===1)size();if(n===3)rfInit=false;if(n===4){if(!emReady){emReady=true;emInit();}emDraw();}}
+$('tab1').onclick=()=>tab(1);$('tab2').onclick=()=>tab(2);$('tab3').onclick=()=>tab(3);$('tab4').onclick=()=>tab(4);
 
 let rtT=0;
 function frame(now){

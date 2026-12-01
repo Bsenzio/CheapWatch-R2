@@ -16,22 +16,36 @@ from openEMS import openEMS
 from openEMS.physical_constants import C0
 
 here = os.path.dirname(os.path.abspath(__file__))
-D = json.load(open(os.path.join(here, "rects.json")))
+SUF = os.environ.get("SUF", "")                       # e.g. SUF=_trim1p9 with RECTS=rects_trim_1p9mm.json -> separate outputs
+D = json.load(open(os.path.join(here, os.environ.get("RECTS", "rects.json"))))
 R, FEED, CEN, RAD = D["rects"], D["feed"], D["center"], D["radius"]
-f0, fc = 2.44e9, 0.6e9                    # Gaussian excitation 1.84 .. 3.04 GHz
-T = {"GBL": 0.0, "G1": 0.2104, "G2": 1.2689, "GTL": 1.4793}   # copper layer z (mm), bottom = 0
-CU = {"GBL": 0.035, "G1": 0.0152, "G2": 0.0152, "GTL": 0.035}
-ZTOP = T["GTL"] + CU["GTL"]
+f0, fc = 2.44e9, 1.0e9                    # Gaussian excitation 1.44 .. 3.44 GHz (wider = shorter pulse, fewer timesteps)
+# Stackup read from Outputs_Iteration4 PcbDoc: Top Cu 1.378 mil / FR-4 prepreg 8.2835 mil er 4.4 / L2 Cu 0.5984 mil /
+# FR-4 core 41.6724 mil er 4.6 / L3 Cu 0.5984 mil / prepreg 8.2835 mil er 4.4 / Bottom Cu 1.378 mil. Solder mask 0.4 mil (er 3.5) omitted:
+# a 10 um layer would force 10 um cells and a tiny timestep (it detunes by only ~1-2 %).
+MIL = 0.0254
+CUT = {"GBL": 1.378 * MIL, "G1": 0.5984 * MIL, "G2": 0.5984 * MIL, "GTL": 1.378 * MIL}   # copper thickness (mm), sheets are placed at mid-plane
+PRE, CORE = 8.2835 * MIL, 41.6724 * MIL
+T = {"GBL": 0.0}                                    # copper sheet z (mm), bottom copper centre = 0
+T["G1"] = T["GBL"] + CUT["GBL"] / 2 + PRE + CUT["G1"] / 2
+T["G2"] = T["G1"] + CUT["G1"] / 2 + CORE + CUT["G2"] / 2
+T["GTL"] = T["G2"] + CUT["G2"] / 2 + PRE + CUT["GTL"] / 2
+T = {k: round(v, 4) for k, v in T.items()}          # must equal the (rounded) mesh lines or the sheets are dropped as "unused"
+CU = {k: 0.0 for k in T}                            # zero-thickness PEC sheets (see mask note above)
+ZTOP = T["GTL"]
+LAYERS = [(0.0, T["G1"], 4.4), (T["G1"], T["G2"], 4.6), (T["G2"], ZTOP, 4.4)]   # (z0, z1, er)
 AIR = 18.0                                # mm of air padding (about lambda/7) + absorbing boundary
 
-fdtd = openEMS(NrTS=60000, EndCriteria=1e-4)
+fdtd = openEMS(NrTS=100000, EndCriteria=1e-3)     # stops early at -30 dB if it converges
 fdtd.SetGaussExcite(f0, fc)
 fdtd.SetBoundaryCond(["MUR"] * 6)         # use "PML_8" if you have the space; MUR is the simple choice
 csx = ContinuousStructure(); fdtd.SetCSX(csx)
 mesh = csx.GetGrid(); mesh.SetDeltaUnit(1e-3)
 
-fr4 = csx.AddMaterial("FR4"); fr4.SetMaterialProperty(epsilon=4.5, kappa=2 * np.pi * f0 * 8.854e-12 * 4.5 * 0.02)
-fr4.AddCylinder([CEN[0], CEN[1], 0], [CEN[0], CEN[1], ZTOP], RAD, priority=1)
+TAND = 0.02                                          # loss tangent: ASSUMED (not in the PcbDoc), typical FR-4 at 2.4 GHz
+for i, (za, zb, er) in enumerate(LAYERS):
+    m = csx.AddMaterial("FR4_%d" % i); m.SetMaterialProperty(epsilon=er, kappa=2 * np.pi * f0 * 8.854e-12 * er * TAND)
+    m.AddCylinder([CEN[0], CEN[1], za], [CEN[0], CEN[1], zb], RAD, priority=1)
 cu = csx.AddMetal("copper")
 for layer, rects in R.items():
     z0 = T[layer]; z1 = z0 + CU[layer]
@@ -40,7 +54,8 @@ for layer, rects in R.items():
 
 # lumped port: between the RF feed trace (top copper) and the G2 plane directly beneath it
 fx, fy = FEED
-port = fdtd.AddLumpedPort(1, 50, [fx - 0.175, fy - 0.20, T["G2"] + CU["G2"]], [fx + 0.175, fy - 0.05, T["GTL"]], "z", 1.0, priority=50, edges2grid="xy")
+# port sits on the 0.3 mm feed strip (GTL x 23.2..23.5) where G2 ground exists beneath it (G2 ends at y=26.9)
+port = fdtd.AddLumpedPort(1, 50, [fx - 0.10, fy - 0.70, T["G2"] + CU["G2"]], [fx + 0.20, fy - 0.60, T["GTL"]], "z", 1.0, priority=50, edges2grid="xy")
 
 # mesh: 0.25 mm over the board, 0.1 mm around the antenna window, graded air
 lam = C0 / (f0 + fc) * 1e3
@@ -53,7 +68,7 @@ mesh.AddLine("z", np.unique(np.round(z, 4)))
 mesh.SmoothMeshLines("all", lam / 20.0, 1.4)
 
 nf2ff = fdtd.CreateNF2FFBox()
-sim = os.path.join(here, "sim_out")
+sim = os.path.join(here, "sim_out" + SUF)
 if "--view" in sys.argv:
     csx.Write2XML(os.path.join(here, "model.xml")); os.system("AppCSXCAD " + os.path.join(here, "model.xml")); sys.exit()
 fdtd.Run(sim, cleanup=True)
@@ -70,7 +85,7 @@ res = nf2ff.CalcNF2FF(sim, [2.44e9], theta, [0., 90.], center=[CEN[0], CEN[1], 0
 print("Peak directivity %.2f dBi (before mismatch / efficiency)" % (10 * np.log10(res.Dmax[0])))
 plt.figure(); plt.plot(theta, 20 * np.log10(abs(res.E_norm[0][:, 0]) / abs(res.E_norm[0]).max()), label="phi=0")
 plt.plot(theta, 20 * np.log10(abs(res.E_norm[0][:, 1]) / abs(res.E_norm[0]).max()), label="phi=90"); plt.legend(); plt.grid()
-plt.title("Normalised far-field cut @ 2.44 GHz"); plt.savefig(os.path.join(here, "farfield.png"), dpi=110)
-plt.figure(1); plt.savefig(os.path.join(here, "s11.png"), dpi=110)
-np.savetxt(os.path.join(here, "s11.csv"), np.c_[f / 1e9, 20 * np.log10(abs(s11))], delimiter=",", header="GHz,S11_dB")
+plt.title("Normalised far-field cut @ 2.44 GHz"); plt.savefig(os.path.join(here, "farfield%s.png" % SUF), dpi=110)
+plt.figure(1); plt.savefig(os.path.join(here, "s11%s.png" % SUF), dpi=110)
+np.savetxt(os.path.join(here, "s11%s.csv" % SUF),np.c_[f / 1e9, 20 * np.log10(abs(s11))], delimiter=",", header="GHz,S11_dB")
 if "--show" in sys.argv: plt.show()

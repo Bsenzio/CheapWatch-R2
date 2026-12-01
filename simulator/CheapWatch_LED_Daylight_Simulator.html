@@ -86,6 +86,17 @@ canvas#tl{height:80px;margin-top:6px}
    <div class="ind" id="inds"></div>
    <div class="chips"><button class="chip" id="allOn" title="All indicators on">⏻ All</button><button class="chip" id="allOff" title="All off">○ Off</button><button class="chip" id="chase" title="Chase">⋯ Chase</button><button class="chip" id="lamp" title="Lamp test: all 91 LEDs">✦ Lamp test</button></div>
   </details>
+  <details open><summary>📶 BLE LINK</summary>
+   <style>#L select{background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:5px;padding:3px 4px;min-width:0;flex:1}#lkSt{margin-top:6px;font:11.5px/1.45 ui-monospace,Consolas,monospace;color:var(--tx)}#lkSt .k{color:var(--mut)}</style>
+   <div class="row"><label title="Phone distance (m)">📏</label><input type="range" id="lkD" min="0.5" max="120" step="0.5" value="2"><span class="val" id="lkDV"></span></div>
+   <div class="row"><label title="Environment">🏠</label><select id="lkEnv"><option value="2.0,3">Open air, line of sight</option><option value="2.2,4" selected>Indoor, line of sight</option><option value="3.0,6">Home / office with walls</option><option value="3.5,8">Crowded / phone in pocket</option></select></div>
+   <div class="row"><label title="Antenna efficiency (dB)">η</label><input type="range" id="lkEff" min="-12" max="0" step="0.5" value="-4"><span class="val" id="lkEffV"></span></div>
+   <div class="row"><label title="Antenna S11 at 2.44 GHz (dB): mismatch loss; the openEMS run gives about -3 dB">S11</label><input type="range" id="lkS11" min="-25" max="-1" step="0.5" value="-10"><span class="val" id="lkS11V"></span></div>
+   <div class="row"><label title="Body / wrist loss (dB)">🖐</label><input type="range" id="lkBody" min="0" max="20" step="0.5" value="6"><span class="val" id="lkBodyV"></span></div>
+   <div class="chips"><button class="chip pri" id="lkConn" title="Phone starts scanning and connects when the link allows it">🔗 Connect phone</button><button class="chip" id="lkDrop" title="Phone disconnects">✂ Disconnect</button><button class="chip on" id="lkLed" title="BT indicator steady while connected, off otherwise">💡 BT LED</button></div>
+   <div id="lkSt"></div>
+   <p class="note">Same link model as the firmware simulator (log-distance path loss, shadowing, packet error, 4 s supervision timeout). Phone RX −92 dBm, TX +4 dBm and watch RX −95 dBm, TX 0 dBm: assumed or datasheet, not measured.</p>
+  </details>
   <details open><summary>🔢 DISPLAY</summary>
    <div class="chips"><button class="chip on" data-m="north" title="Ring shows where North is">⬆N North</button><button class="chip" data-m="heading" title="Ring shows where the watch points">⌖ Pointing</button><button class="chip" data-t="interp" title="Blend two ring LEDs with PWM">≈ Blend</button><button class="chip" data-t="lz" title="Leading zeros">007</button></div>
   </details>
@@ -1713,6 +1724,37 @@ function scan(dt,rowsAct){
 const fmt=(v,u,d=2)=>(Math.abs(v)>=1e4?v.toExponential(2):v.toFixed(d))+' '+u;
 const lx=v=>v>=1000?(v/1000).toFixed(v>=10000?0:1)+' klx':v>=10?v.toFixed(0)+' lx':v.toFixed(2)+' lx';
 
+// ---------------- BLE link: distance -> signal -> connection -> Bluetooth indicator (steady while connected) ----------------
+const LK={d:2,n:2.2,sig:4,eff:-4,s11:-10,body:6,txW:0,pG:-2,pTx:4,pS:-92,wS:-95,CI:.1,TO:4,state:'adv',auto:false,drive:true,led:-1,
+  sh:0,shT:0,t:0,evT:0,lastOk:0,since:0,ok:0,lost:0,wait:0,shown:-1,log:[]};
+const lkMis=()=>-10*Math.log10(Math.max(1e-3,1-Math.pow(10,LK.s11/10)));
+const lkEffT=()=>LK.eff-lkMis();
+const lkPL=d=>40.2+10*LK.n*Math.log10(Math.max(d,.1));                     // 40.2 dB = free space at 1 m, 2.44 GHz
+const lkM=()=>{const g=lkEffT()-LK.body+LK.pG-lkPL(LK.d)+LK.sh;return{up:LK.txW+g-LK.pS,dn:LK.pTx+g-LK.wS,rxP:LK.txW+g,rxW:LK.pTx+g};};
+const lkPer=m=>1/(1+Math.exp((m+.8)/1));                                    // 30.8 % PER at 0 dB margin
+const gauss=()=>{let u=0;while(!u)u=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*Math.random());};
+function lkLog(s){LK.log.unshift(LK.t.toFixed(1).padStart(6)+' s  '+s);LK.log.length=Math.min(LK.log.length,5);LK.shown=-1;}
+function lkStep(dt){
+ LK.t+=dt;LK.shT+=dt;if(LK.shT>=1){LK.shT=0;LK.sh=gauss()*LK.sig;}
+ const m=lkM(),ok=(1-lkPer(m.up))*(1-lkPer(m.dn));
+ if(LK.state==='adv'){if(LK.auto){LK.evT+=dt;if(LK.evT>=.5){LK.evT=0;if(Math.random()<ok*.8){LK.state='conn';LK.lastOk=LK.t;LK.since=LK.t;LK.ok=LK.lost=0;lkLog('connected at '+LK.d+' m');}}}}
+ else if(LK.state==='conn'){LK.evT+=dt;while(LK.evT>=LK.CI){LK.evT-=LK.CI;if(Math.random()<ok){LK.lastOk=LK.t;LK.ok++;}else LK.lost++;}
+  if(LK.t-LK.lastOk>LK.TO){LK.state='lost';LK.wait=2;lkLog('link lost: supervision timeout ('+LK.TO+' s), margin '+Math.min(m.up,m.dn).toFixed(1)+' dB');}}
+ else if(LK.state==='lost'){LK.wait-=dt;if(LK.wait<=0){LK.state='adv';LK.evT=0;}}
+ if(LK.drive){const v=LK.state==='conn'?1:0;if(v!==LK.led){LK.led=v;S.ind[1]=v;sync();}}
+ if(LK.t-LK.shown>=.2){LK.shown=LK.t;const mm=Math.min(m.up,m.dn),per=Math.round(100*(1-ok)),col=LK.state==='conn'?'--ok':LK.state==='lost'?'--bad':'--warn';
+  $('lkSt').innerHTML=`<span class="k">state</span> <b style="color:var(${col})">${{adv:LK.auto?'advertising / phone scanning':'advertising (phone idle)',conn:'CONNECTED '+(LK.t-LK.since).toFixed(0)+' s',lost:'LINK LOST'}[LK.state]}</b><br>`+
+   `<span class="k">signal</span> phone ${m.rxP.toFixed(0)} dBm · watch ${m.rxW.toFixed(0)} dBm<br><span class="k">margin</span> ${mm.toFixed(1)} dB · packet loss ${per} %<br><span class="k">packets</span> ${LK.ok} ok / ${LK.lost} lost<br>`+LK.log.map(l=>'<span class="k">'+l+'</span>').join('<br>');}
+}
+(function(){
+ const rd=()=>{LK.d=+$('lkD').value;[LK.n,LK.sig]=$('lkEnv').value.split(',').map(Number);LK.eff=+$('lkEff').value;LK.s11=+$('lkS11').value;LK.body=+$('lkBody').value;
+  $('lkDV').textContent=LK.d+' m';$('lkEffV').textContent=LK.eff+' dB';$('lkS11V').textContent=LK.s11+' dB';$('lkBodyV').textContent=LK.body+' dB';LK.shown=-1;};
+ ['lkD','lkEnv','lkEff','lkS11','lkBody'].forEach(id=>$(id).addEventListener('input',rd));rd();
+ $('lkConn').onclick=()=>{LK.auto=true;if(LK.state==='lost'){LK.state='adv';}lkLog('phone scanning');};
+ $('lkDrop').onclick=()=>{LK.auto=false;if(LK.state==='conn'){LK.state='adv';lkLog('disconnected by phone');}};
+ $('lkLed').onclick=()=>{LK.drive=!LK.drive;$('lkLed').classList.toggle('on',LK.drive);LK.led=-1;};
+})();
+
 let tPrev=performance.now(),tStat=0;
 const skyDay=new THREE.Color(0x6fa8dc),skyOver=new THREE.Color(0xa7adb5),skyTwi=new THREE.Color(0xf09a5a),skyNight=new THREE.Color(0x03050a);
 const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
@@ -1720,6 +1762,7 @@ function frame(t){
   const dt=Math.min(.1,(t-tPrev)/1000);tPrev=t;
   if(S.auto&&!S.drag)S.hdg=wrapPos(S.hdg+S.spd*dt);
   if(S.play){S.tod=(S.tod+dt*0.8)%24;}
+  lkStep(dt);
   if(S.chase){S.chaseT+=dt;if(S.chaseT>.25){S.chaseT=0;S.chaseI=(S.chaseI+1)%5;S.ind.fill(0);S.ind[S.chaseI]=1;sync();}}
   $('hdg').value=S.hdg;$('hdgV').textContent=S.hdg.toFixed(1)+'°';
   $('tilt').value=S.tilt;$('tiltV').textContent=S.tilt.toFixed(0)+'°';$('roll').value=S.roll;$('rollV').textContent=S.roll.toFixed(0)+'°';
